@@ -1,0 +1,81 @@
+using System.Buffers.Binary;
+using CUE4Parse.MappingsProvider;
+
+namespace AcrRef;
+
+/// (fork extension) Single-property edits of unversioned export data (Unv.cs): where a property's value is, setting a
+/// Vector / Rotator (inserted when the data does not have it), removing a property. Values before the one looked for
+/// are stepped over by their type (UnvSlots.FixedSize), also arrays, structs with their own header and
+/// soft object paths, as a component can have before its transform.
+internal static class UnvEdit
+{
+    /// The property's value (null when absent or a zero slot), the offset where it is or would be, and the header.
+    static (int at, bool there, List<Unv.Slot> slots, int slot, int valuesAt) Find(byte[] d, TypeMappings mappings, string cls, string owner, string property)
+    {
+        int slot = UnvSlots.Find(mappings, cls, property, owner) ?? throw new InvalidDataException($"{cls}: no {owner}.{property} in the mappings");
+        int p = 0;
+        var slots = Unv.ReadHeader(d, ref p);
+        int at = p;
+        foreach (var s in slots.Where(s => s.Index < slot && !s.Zero)) at += SizeAt(d, at, mappings, cls, s.Index);
+        return (at, slots.Any(s => s.Index == slot && !s.Zero), slots, slot, p);
+    }
+
+    /// Byte size of the value of cls's slot at `at` in the data.
+    static int SizeAt(byte[] d, int at, TypeMappings mappings, string cls, int slot) =>
+        UnvSlots.Locate(mappings, cls, slot) is var (owner, rel) && owner.Properties.TryGetValue(rel, out var prop)
+            ? SizeOf(d, at, mappings, prop.MappingType) : throw new InvalidDataException($"{cls}: slot {slot} is not in the mappings");
+
+    static int SizeOf(byte[] d, int at, TypeMappings mappings, PropertyType type)
+    {
+        if (UnvSlots.FixedSize(type) is { } n) return n;
+        int I(int offset) => BinaryPrimitives.ReadInt32LittleEndian(d.AsSpan(at + offset));
+        switch (type.Type)
+        {
+            case "ArrayProperty" when type.InnerType is { } inner:
+                int end = at + 4;
+                for (int k = I(0); k > 0; k--) end += SizeOf(d, end, mappings, inner);
+                return end - at;
+            case "SoftObjectProperty":   // package and asset FNames, sub-path string (negative length: UTF-16)
+                return 20 + (I(16) < 0 ? -2 * I(16) : I(16));
+            case "StructProperty" when type.StructType is { } st && mappings.Types.ContainsKey(st):   // its own header and values
+                int p = at;
+                foreach (var s in Unv.ReadHeader(d, ref p).Where(s => !s.Zero).ToList()) p += SizeAt(d, p, mappings, st, s.Index);
+                return p - at;
+        }
+        throw new InvalidDataException($"the size of a {type.Type} is not known here");
+    }
+
+    /// A SceneComponent's RelativeLocation (X, Y, Z) or RelativeRotation (pitch, yaw, roll); zeros when not written.
+    public static double[] Triple(byte[] d, TypeMappings mappings, string cls, string property)
+    {
+        var (at, there, _, _, _) = Find(d, mappings, cls, "SceneComponent", property);
+        return there ? [.. Enumerable.Range(0, 3).Select(i => BinaryPrimitives.ReadDoubleLittleEndian(d.AsSpan(at + 8 * i)))] : [0, 0, 0];
+    }
+
+    public static byte[] WithTriple(byte[] d, TypeMappings mappings, string cls, string property, double[] v)
+    {
+        var (at, there, slots, slot, valuesAt) = Find(d, mappings, cls, "SceneComponent", property);
+        var value = new byte[24];
+        for (int i = 0; i < 3; i++) BinaryPrimitives.WriteDoubleLittleEndian(value.AsSpan(8 * i), v[i]);
+        return Rewrite(d, slots.Where(s => s.Index != slot).Append(new Unv.Slot(slot, false)), valuesAt, at, there ? 24 : 0, value);
+    }
+
+    /// The data without the property (so it has its class's default), or as it is when the property is not written.
+    public static byte[] Without(byte[] d, TypeMappings mappings, string cls, string owner, string property)
+    {
+        var (at, there, slots, slot, valuesAt) = Find(d, mappings, cls, owner, property);
+        return slots.All(s => s.Index != slot) ? d
+            : Rewrite(d, slots.Where(s => s.Index != slot), valuesAt, at, there ? SizeAt(d, at, mappings, cls, slot) : 0, []);
+    }
+
+    static byte[] Rewrite(byte[] d, IEnumerable<Unv.Slot> slots, int valuesAt, int at, int cut, byte[] value)
+    {
+        using var ms = new MemoryStream(d.Length + 32);
+        using var w = new BinaryWriter(ms);
+        Unv.WriteHeader(w, slots.OrderBy(s => s.Index).ToList());
+        w.Write(d, valuesAt, at - valuesAt);
+        w.Write(value);
+        w.Write(d, at + cut, d.Length - at - cut);
+        return ms.ToArray();
+    }
+}

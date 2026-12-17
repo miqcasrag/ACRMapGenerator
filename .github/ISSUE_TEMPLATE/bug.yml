@@ -1,0 +1,54 @@
+name: Something went wrong
+description: A step failed, the app showed an error, or a stage looks or drives wrong in the game.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for telling us. The log is what helps most: open it with **Log** at the top of the app (or Ctrl+\`), then **Copy**, and paste it below.
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: In About, at the top of the app, or in the installer's name.
+      placeholder: "0.8.0"
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Country and stage
+      description: Where the stage is; the data comes from each country's own servers.
+      placeholder: "Spain, Catalonia, Perafort SS8 — or France, Lozère, ES1"
+  - type: dropdown
+    id: step
+    attributes:
+      label: Step
+      options:
+        - 1 · Route (draw, import, Fetch)
+        - 2 · Terrain
+        - 3 · Props
+        - 4 · Pacenotes
+        - 6 · Build
+        - 7 · Install
+        - In the game
+        - Other, or not sure
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what happened instead. Screenshots welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Log, Copy, paste here. It is shown as plain text.
+      render: text
+  - type: markdown
+    attributes:
+      value: |
+        If the problem is in one project, **Settings, Export this project…** makes a small zip of it (without the downloads) that you can attach here.

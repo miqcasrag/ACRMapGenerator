@@ -1,0 +1,66 @@
+[project]
+name = "acr-map-generator"
+version = "0.9.2"
+description = "Build Assetto Corsa Rally stages from open LiDAR and OpenStreetMap data (Stage IR for acr-extrastages)"
+readme = "README.md"
+authors = [
+    { name = "Yi donghoon", email = "icq4ever@gmail.com" }
+]
+requires-python = ">=3.12"
+license = "MIT OR Apache-2.0"
+license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+classifiers = [
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: GIS",
+    "Topic :: Games/Entertainment :: Simulation",
+]
+dependencies = [
+    "lazrs>=0.9.0",
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.4",
+    "platformdirs>=4.14.9",
+    "pydantic>=2.14.3",
+    "pyproj>=3.8.0",
+    "rasterio>=1.5.2",
+    "requests>=2.34.2",
+    "scipy>=1.18.1",
+    "tzdata>=2025.2",  # the sky's legal time at a stage (install.sky_time_zone; Apache-2.0)
+]
+
+[project.urls]
+Repository = "https://github.com/icq4ever/ACRMapGenerator"
+
+[project.scripts]
+acr-map-generator = "acr_map_generator:main"
+
+[project.gui-scripts]
+acr-map-generator-gui = "acr_map_generator.gui.app:main"
+
+[project.optional-dependencies]
+gui = [
+    "pywebview>=6.2.1",
+    "send2trash>=2.2.0",  # Delete stage: its folder into the recycle bin (BSD)
+    "pywebview[pyside6]>=6.2.1; sys_platform == 'linux'",  # Linux: Qt WebEngine through PySide6 (LGPL; wheels)
+    "piper-tts>=1.8.0; sys_platform == 'linux'",  # Linux: the co-driver's voice (acr-map-generator tts-voice)
+]
+
+[build-system]
+requires = ["uv_build>=0.12.17,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.5",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501", "B905"]  # long lines: formatter; zip(a, a[1:]) pairs are intentionally unequal
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

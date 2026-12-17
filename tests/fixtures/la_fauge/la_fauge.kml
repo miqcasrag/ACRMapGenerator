@@ -1,0 +1,1154 @@
+<?xml version='1.0' encoding='utf-8'?>
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:atom="http://www.w3.org/2005/Atom">
+  <Document>
+    <description>ACR Map Generator sample route file: three stages (SS1 Maurines, SS2 Fridefont, SS3 Chambon), each with its line, timing points, surface tags and side roads.</description>
+    <atom:author>
+      <atom:name>Yi donghoon</atom:name>
+      <atom:email>icq4ever@gmail.com</atom:email>
+      <atom:uri>https://studio42.kr</atom:uri>
+    </atom:author>
+    <atom:link href="https://studio42.kr" />
+    <name>La Fauge</name>
+    <ExtendedData>
+      <Data name="generator">
+        <value>ACR Map Generator 0.2.0</value>
+      </Data>
+      <Data name="generator_url">
+        <value>https://github.com/icq4ever/ACRMapGenerator</value>
+      </Data>
+    </ExtendedData>
+    <Folder>
+      <name>SS1</name>
+      <description>Maurines</description>
+      <Placemark>
+        <name>route</name>
+        <Style>
+          <LineStyle>
+            <color>ff2dc0fb</color>
+            <width>4</width>
+          </LineStyle>
+        </Style>
+        <LookAt>
+          <longitude>3.101836798269249</longitude>
+          <latitude>44.86751249474745</latitude>
+          <altitude>886.7733263623547</altitude>
+          <heading>319.622289777296</heading>
+          <tilt>0</tilt>
+          <range>130.144538165041</range>
+          <altitudeMode>absolute</altitudeMode>
+        </LookAt>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>3.1069478,44.8680351,0 3.1074341,44.8678317,0 3.1075397,44.8677742,0 3.1075912,44.8677181,0 3.1076128,44.8676532,0 3.1075095,44.8674109,0 3.1074584,44.8672732,0 3.1074141,44.8672316,0 3.1073447,44.8672156,0 3.1071903,44.8672041,0 3.1069343,44.8672405,0 3.1066053,44.8673480,0 3.1063128,44.8674747,0 3.1059229,44.8675669,0 3.1056605,44.8677550,0 3.1054492,44.8678935,0 3.1052485,44.8679815,0 3.1047854,44.8681945,0 3.1045062,44.8682986,0 3.1044525,44.8683349,0 3.1043548,44.8684248,0 3.1042167,44.8685458,0 3.1040857,44.8686843,0 3.1038592,44.8688106,0 3.1037200,44.8689195,0 3.1033982,44.8690765,0 3.1032005,44.8691115,0 3.1031549,44.8691573,0 3.1030636,44.8691627,0 3.1029876,44.8691520,0 3.1027975,44.8691762,0 3.1027481,44.8691681,0 3.1025656,44.8692921,0 3.1024933,44.8693729,0 3.1023679,44.8694295,0 3.1023983,44.8693729,0 3.1024287,44.8693055,0 3.1024173,44.8692570,0 3.1024781,44.8691439,0 3.1024705,44.8690172,0 3.1024591,44.8689094,0 3.1024857,44.8688070,0 3.1025960,44.8687801,0 3.1026416,44.8687639,0 3.1026682,44.8686858,0 3.1025313,44.8687073,0 3.1024135,44.8687424,0 3.1023108,44.8687639,0 3.1022386,44.8687801,0 3.1023793,44.8685322,0 3.1024012,44.8684924,0 3.1024307,44.8683956,0 3.1025487,44.8683158,0 3.1023717,44.8682283,0 3.1025273,44.8678615,0 3.1019425,44.8676637,0 3.1016797,44.8675136,0 3.1014633,44.8673734,0 3.1013408,44.8672231,0 3.1012656,44.8671800,0 3.1012321,44.8672227,0 3.1012328,44.8677014,0 3.1012046,44.8678397,0 3.1009701,44.8681217,0 3.1008381,44.8682259,0 3.1006776,44.8682705,0 3.1006616,44.8681754,0 3.1007046,44.8680094,0 3.1006444,44.8678176,0 3.1005443,44.8677486,0 3.1004765,44.8678313,0 3.1004211,44.8680808,0 3.1001840,44.8683022,0 3.0999546,44.8684549,0 3.0996289,44.8685471,0 3.0994362,44.8685768,0 3.0992131,44.8686659,0 3.0991410,44.8686179,0 3.0991734,44.8684774,0 3.0993007,44.8681738,0 3.0992635,44.8679113,0 3.0992468,44.8676491,0 3.0992199,44.8675580,0 3.0991557,44.8674971,0 3.0989884,44.8674135,0 3.0987012,44.8673395,0 3.0985424,44.8672454,0 3.0983463,44.8672098,0 3.0981465,44.8672054,0 3.0979907,44.8672254,0 3.0977222,44.8673155,0 3.0975959,44.8673366,0 3.0973947,44.8673415,0 3.0968197,44.8673848,0 3.0965389,44.8674462,0 3.0963721,44.8675102,0 3.0962137,44.8675908,0 3.0961062,44.8676222,0 3.0954947,44.8676001,0 3.0953579,44.8675354,0 3.0949593,44.8672622,0 3.0947057,44.8670335,0 3.0944534,44.8667732,0 3.0941760,44.8665925,0 3.0937289,44.8663781,0 3.0932467,44.8661709,0 3.0926316,44.8659491,0 3.0921152,44.8658526,0 3.0919720,44.8658276,0 3.0918787,44.8657730,0 3.0917129,44.8657277,0 3.0916352,44.8657994,0 3.0916018,44.8660821,0 3.0914976,44.8662318,0 3.0914070,44.8663196,0 3.0907773,44.8665688,0 3.0904426,44.8666831,0 3.0898734,44.8667368,0 3.0890663,44.8667878,0 3.0886022,44.8668650,0 3.0880977,44.8669349,0 3.0878477,44.8669121,0 3.0878855,44.8670355,0 3.0879130,44.8672308,0 3.0878462,44.8673869,0 3.0877200,44.8675480,0 3.0874536,44.8677444,0 3.0872671,44.8678313,0 3.0869796,44.8679183,0 3.0866155,44.8679892,0 3.0862851,44.8680058,0 3.0859638,44.8679114,0 3.0857483,44.8678266,0 3.0855801,44.8678101,0 3.0853946,44.8678454,0 3.0851966,44.8679418,0 3.0849586,44.8681140,0 3.0847597,44.8683298,0 3.0845519,44.8685929,0 3.0845300,44.8688067,0 3.0845901,44.8689485,0 3.0847273,44.8690283,0 3.0851132,44.8691646,0 3.0853073,44.8692647,0 3.0854663,44.8693932,0 3.0856621,44.8696238,0 3.0857643,44.8697615,0 3.0858753,44.8699687,0 3.0859332,44.8701260,0 3.0859435,44.8702785,0 3.0859048,44.8703634,0 3.0856930,44.8705816,0 3.0854586,44.8706297,0 3.0852043,44.8707343,0 3.0849958,44.8708095,0 3.0847020,44.8709721,0 3.0837770,44.8716483,0 3.0835725,44.8718782,0 3.0831841,44.8724507,0 3.0828326,44.8728217,0 3.0825981,44.8729698,0 3.0823933,44.8730447,0 3.0821480,44.8731031,0 3.0818388,44.8731314,0 3.0816040,44.8730567,0 3.0812690,44.8728030,0 3.0810863,44.8726685,0 3.0810059,44.8726258,0 3.0808236,44.8726235,0 3.0806709,44.8727304,0 3.0806065,44.8729196,0 3.0804621,44.8739150,0 3.0804249,44.8740527,0 3.0803267,44.8741851,0 3.0801480,44.8743092,0 3.0800665,44.8744137,0 3.0804567,44.8747221,0 3.0826109,44.8763322,0 3.0834723,44.8771114,0 3.0838356,44.8772890,0 3.0842174,44.8774141,0 3.0845826,44.8776433,0 3.0848240,44.8779078,0 3.0851790,44.8785052,0 3.0857360,44.8790706,0 3.0863679,44.8796833,0 3.0866618,44.8801624,0 3.0868014,44.8805184,0 3.0870513,44.8816410,0 3.0870420,44.8818779,0 3.0868162,44.8826583,0 3.0869057,44.8834743,0 3.0870714,44.8839949,0 3.0872745,44.8844400,0 3.0873884,44.8848272,0 3.0873294,44.8848904,0 3.0866939,44.8850225,0 3.0850835,44.8851610,0 3.0847698,44.8851923,0 3.0844856,44.8852284,0 3.0842725,44.8852634,0 3.0840720,44.8853204,0 3.0831818,44.8856404,0</coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>start</name>
+        <Point>
+          <coordinates>3.1056605,44.8677550,0</coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>TarmacSmooth</name>
+        <Point>
+          <coordinates>3.0929007,44.8660401,0</coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>split</name>
+        <Point>
+          <coordinates>3.0875168,44.8676995,0</coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>split</name>
+        <Point>
+          <coordinates>3.0850540,44.8782800,0</coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>finish</name>
+        <Point>
+          <coordinates>3.0856004,44.8851241,0</coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>stop</name>
+        <Point>
+          <coordinates>3.0840181,44.8853458,0</coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>GravelHard</name>
+        <Point>
+          <coordinates>3.1034553,44.8690438,0</coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>TarmacSmooth</name>
+        <Point>
+          <coordinates>3.1069478,44.8680351,0</coordinates>
+        </Point>
+      </Placemark>
+      <Folder>
+        <name>sideRoads</name>
+        <description>Side roads at this stage's junctions, each from the junction to where it is taped off (ACR Map Generator)</description>
+        <Placemark>
+          <name>tertiary TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.1069478,44.8680351,0 3.1069064,44.8680836,0 3.1068869,44.8681289,0 3.1066105,44.8682763,0 3.1063503,44.8684989,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>tertiary TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.1037200,44.8689195,0 3.1036767,44.8689534,0 3.1036265,44.8689828,0 3.1033798,44.8691273,0 3.1029492,44.8693289,0 3.1027299,44.8695154,0 3.1025105,44.8696801,0 3.1020115,44.8700119,0 3.1018108,44.8701180,0 3.1017567,44.8701689,0 3.1017611,44.8702525,0 3.1017611,44.8702752,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>unclassified TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0916750,44.8657231,0 3.0917903,44.8654665,0 3.0918064,44.8653676,0 3.0918035,44.8653123,0 3.0917614,44.8652944,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>unclassified TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0916600,44.8657832,0 3.0914336,44.8658952,0 3.0912673,44.8658505,0 3.0911975,44.8658163,0 3.0911090,44.8657897,0 3.0909722,44.8658015,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>unclassified TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0916052,44.8660406,0 3.0915194,44.8659532,0 3.0914353,44.8658964,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>unclassified TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0916052,44.8660406,0 3.0919030,44.8662516,0 3.0920988,44.8664227,0 3.0922678,44.8666185,0 3.0924120,44.8668466,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>unclassified TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0878528,44.8669246,0 3.0877496,44.8667781,0 3.0874975,44.8667218,0 3.0871253,44.8665940,0 3.0869255,44.8664942,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>unclassified TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0878528,44.8669246,0 3.0877496,44.8667781,0 3.0876953,44.8665280,0 3.0876333,44.8663082,0 3.0875568,44.8661385,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>Rue Saint-Jean-Baptiste TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0859257,44.8703003,0 3.0859941,44.8702633,0 3.0860786,44.8702433,0 3.0863321,44.8701939,0 3.0865990,44.8701444,0 3.0867290,44.8701064,0 3.0868122,44.8700684,0 3.0868673,44.8700350,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>Place de l'Église Sainte-Mary TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0856857,44.8705531,0 3.0857146,44.8706116,0 3.0857487,44.8707746,0 3.0857386,44.8708260,0 3.0856239,44.8707869,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>service TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0855311,44.8706153,0 3.0856186,44.8707851,0 3.0857386,44.8708260,0 3.0857146,44.8709480,0 3.0854115,44.8710507,0 3.0854101,44.8710522,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>Rue des Courses TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0847214,44.8709514,0 3.0846342,44.8708918,0 3.0845457,44.8708424,0 3.0844572,44.8707626,0 3.0843311,44.8706105,0 3.0841755,44.8704375,0 3.0841164,44.8703698,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>Rue des Forgerons TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0846369,44.8710208,0 3.0850681,44.8712097,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>unclassified TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0832634,44.8722984,0 3.0832636,44.8730094,0 3.0832582,44.8731367,0 3.0832530,44.8731986,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>track TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0800330,44.8743839,0 3.0799665,44.8743452,0 3.0797596,44.8745226,0 3.0795658,44.8747403,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>secondary TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0800330,44.8743839,0 3.0799665,44.8743452,0 3.0799060,44.8743100,0 3.0797728,44.8742491,0 3.0795674,44.8741698,0 3.0793677,44.8741110,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>service TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0800330,44.8743839,0 3.0799665,44.8743452,0 3.0799060,44.8743100,0 3.0797728,44.8742491,0 3.0795674,44.8741698,0 3.0795235,44.8742328,0 3.0794278,44.8742810,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>tertiary TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0800330,44.8743839,0 3.0799665,44.8743452,0 3.0799060,44.8743100,0 3.0797728,44.8742491,0 3.0797868,44.8742262,0 3.0797930,44.8741998,0 3.0797764,44.8741645,0 3.0795873,44.8739767,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>unclassified TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0841629,44.8773803,0 3.0842426,44.8771792,0 3.0842989,44.8769458,0 3.0842909,44.8766983,0 3.0842587,44.8764893,0 3.0842569,44.8764837,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>Chemin de la Croix du Monteil TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0842803,44.8774378,0 3.0842545,44.8775228,0 3.0842164,44.8776154,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>Chemin de la Croix du Monteil TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0842164,44.8776154,0 3.0840203,44.8776837,0 3.0839591,44.8778893,0 3.0839695,44.8780470,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>track GravelHard</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0839695,44.8780470,0 3.0838037,44.8780221,0 3.0835859,44.8779878,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>Chemin de la Croix du Monteil TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0839695,44.8780470,0 3.0839751,44.8781325,0 3.0839638,44.8783394,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>track TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0846379,44.8777250,0 3.0845703,44.8777221,0 3.0844423,44.8776694,0 3.0842164,44.8776154,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>unclassified TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0868929,44.8823733,0 3.0871666,44.8823133,0 3.0877674,44.8820929,0 3.0879391,44.8820929,0 3.0883682,44.8824122,0 3.0887330,44.8826782,0 3.0889563,44.8827655,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>unclassified TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0868304,44.8826321,0 3.0867629,44.8826408,0 3.0862047,44.8828749,0 3.0861010,44.8829047,0 3.0858923,44.8829418,0 3.0852968,44.8829684,0 3.0847658,44.8831242,0 3.0844679,44.8832033,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>secondary TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0873863,44.8848444,0 3.0876148,44.8855964,0 3.0877685,44.8860220,0 3.0878425,44.8862321,0 3.0879230,44.8865036,0 3.0879703,44.8867454,0 3.0880252,44.8870529,0 3.0880320,44.8871845,0 3.0880296,44.8873191,0 3.0880100,44.8874494,0 3.0879725,44.8875494,0 3.0879144,44.8876615,0 3.0877702,44.8879012,0 3.0876525,44.8881104,0 3.0876235,44.8881985,0 3.0876137,44.8882872,0 3.0876193,44.8883548,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>Route de la Sogne TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0831990,44.8856526,0 3.0829886,44.8857331,0 3.0828555,44.8856528,0 3.0825663,44.8855872,0 3.0821365,44.8855378,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>unclassified TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0831990,44.8856526,0 3.0829886,44.8857331,0 3.0830491,44.8857696,0 3.0835598,44.8862385,0</coordinates>
+          </LineString>
+        </Placemark>
+      </Folder>
+    </Folder>
+    <Folder>
+      <name>SS2</name>
+      <description>Fridefont</description>
+      <Placemark>
+        <name>SS2</name>
+        <Style>
+          <LineStyle>
+            <color>ff2dc0fb</color>
+            <width>4</width>
+          </LineStyle>
+        </Style>
+        <LookAt>
+          <longitude>3.095475027933261</longitude>
+          <latitude>44.90325125956065</latitude>
+          <altitude>0</altitude>
+          <heading>-5.192733301750677</heading>
+          <tilt>3.302646823274902</tilt>
+          <range>2214.333076904689</range>
+          <altitudeMode>absolute</altitudeMode>
+        </LookAt>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>3.0854737,44.8879704,0 3.0858401,44.8881697,0 3.0863083,44.8883541,0 3.0865609,44.8884111,0 3.0867201,44.8884213,0 3.0871938,44.8884202,0 3.0875459,44.8883878,0 3.0876402,44.8884318,0 3.0878814,44.8891582,0 3.0880632,44.8899286,0 3.0886513,44.8912732,0 3.0894824,44.8924756,0 3.0896808,44.8925426,0 3.0899123,44.8926181,0 3.0904142,44.8929432,0 3.0908992,44.8932320,0 3.0914574,44.8934745,0 3.0923932,44.8936795,0 3.0930223,44.8940643,0 3.0937083,44.8945563,0 3.0944107,44.8952101,0 3.0949333,44.8954938,0 3.0953027,44.8955912,0 3.0954153,44.8956077,0 3.0954569,44.8957079,0 3.0955491,44.8960513,0 3.0955171,44.8961494,0 3.0955026,44.8962174,0 3.0954832,44.8962741,0 3.0954862,44.8964820,0 3.0954639,44.8966272,0 3.0951861,44.8974528,0 3.0950975,44.8976126,0 3.0948005,44.8979149,0 3.0945216,44.8981584,0 3.0942616,44.8986126,0 3.0940569,44.8991373,0 3.0938150,44.8996524,0 3.0935765,44.9000434,0 3.0930984,44.9006148,0 3.0927288,44.9011008,0 3.0926637,44.9011243,0 3.0925924,44.9011190,0 3.0925161,44.9010601,0 3.0924468,44.9009967,0 3.0923359,44.9008590,0 3.0922334,44.9006531,0 3.0921492,44.9004315,0 3.0918652,44.8994615,0 3.0915583,44.8985127,0 3.0914666,44.8982138,0 3.0913964,44.8979167,0 3.0913632,44.8976778,0 3.0913209,44.8974456,0 3.0911645,44.8970040,0 3.0909460,44.8959653,0 3.0908501,44.8954760,0 3.0907925,44.8949555,0 3.0907253,44.8944806,0 3.0906688,44.8943072,0 3.0905769,44.8941543,0 3.0901439,44.8934970,0 3.0896834,44.8928497,0 3.0896345,44.8927916,0 3.0895896,44.8927702,0 3.0895375,44.8927607,0 3.0895145,44.8927808,0 3.0895121,44.8928369,0 3.0894005,44.8933050,0 3.0897144,44.8948976,0 3.0892896,44.8946726,0 3.0889323,44.8944591,0 3.0887927,44.8943864,0 3.0886522,44.8943399,0 3.0883442,44.8942568,0 3.0880634,44.8941839,0 3.0878041,44.8941423,0 3.0875512,44.8941128,0 3.0871964,44.8940113,0 3.0867912,44.8939055,0 3.0864824,44.8937425,0 3.0862631,44.8935829,0 3.0860833,44.8934086,0 3.0856869,44.8931338,0 3.0855301,44.8930287,0 3.0848595,44.8925007,0 3.0847496,44.8924741,0 3.0846316,44.8924894,0 3.0843794,44.8926036,0 3.0830759,44.8932646,0 3.0827218,44.8934658,0 3.0825980,44.8935718,0 3.0825749,44.8935809,0 3.0824939,44.8936385,0 3.0821972,44.8939193,0 3.0820578,44.8940680,0 3.0819388,44.8942201,0 3.0818531,44.8943738,0 3.0817830,44.8945300,0 3.0816552,44.8948026,0 3.0809951,44.8955976,0 3.0807922,44.8957639,0 3.0806438,44.8958394,0 3.0804329,44.8960101,0 3.0802154,44.8962164,0 3.0798059,44.8965352,0 3.0795955,44.8966929,0 3.0793209,44.8969671,0 3.0793163,44.8970029,0 3.0793359,44.8970273,0 3.0794251,44.8970419,0 3.0796531,44.8969930,0 3.0798790,44.8969468,0 3.0807757,44.8968422,0 3.0821941,44.8962401,0 3.0826047,44.8961990,0 3.0827044,44.8961863,0 3.0828041,44.8962238,0 3.0828282,44.8962426,0 3.0827655,44.8963567,0 3.0827164,44.8964289,0 3.0826895,44.8965248,0 3.0826681,44.8968070,0 3.0826971,44.8970893,0 3.0827241,44.8973493,0 3.0827352,44.8976106,0 3.0827890,44.8977529,0 3.0828831,44.8979216,0 3.0831002,44.8982578,0 3.0832211,44.8984295,0 3.0833062,44.8985606,0 3.0833460,44.8988750,0 3.0833814,44.8990306,0 3.0834158,44.8991163,0 3.0834656,44.8991729,0 3.0837224,44.8993365,0 3.0839170,44.8994432,0 3.0841402,44.8995379,0 3.0843846,44.8997092,0 3.0846219,44.8998557,0 3.0848747,44.9000032,0 3.0850444,44.9002576,0 3.0851222,44.9004327,0 3.0851263,44.9005311,0 3.0850876,44.9006908,0 3.0850183,44.9007939,0 3.0850110,44.9008898,0 3.0851291,44.9009817,0 3.0855572,44.9013490,0 3.0857396,44.9015073,0 3.0858694,44.9016343,0 3.0860282,44.9017497,0 3.0861413,44.9017790,0 3.0862512,44.9017563,0 3.0863867,44.9016462,0 3.0865003,44.9015181,0 3.0865420,44.9014090,0 3.0865477,44.9012965,0 3.0865781,44.9012220,0 3.0866593,44.9011337,0 3.0868444,44.9010013,0 3.0869990,44.9008508,0 3.0871214,44.9007053,0 3.0871861,44.9005853,0 3.0872620,44.9004733,0 3.0874514,44.8998920,0 3.0876072,44.8995538,0 3.0876314,44.8995062,0 3.0876847,44.8994782,0 3.0877158,44.8994782,0 3.0877319,44.8994954,0 3.0877172,44.8995550,0 3.0876766,44.8996420,0 3.0876369,44.8997585,0 3.0876223,44.8998746,0 3.0876207,44.8999484,0 3.0876343,44.9000201,0 3.0876944,44.9001389,0 3.0879552,44.9004101,0 3.0882318,44.9006760,0 3.0885041,44.9009471,0 3.0887970,44.9012126,0 3.0890884,44.9014728,0 3.0893512,44.9017467,0 3.0896280,44.9020380,0 3.0899026,44.9022857,0 3.0899768,44.9023179,0 3.0900896,44.9023254,0 3.0908684,44.9024371,0 3.0912437,44.9024875,0 3.0915966,44.9025190,0 3.0918710,44.9025129,0 3.0921464,44.9025167,0 3.0927110,44.9025595,0 3.0936279,44.9026509,0 3.0938681,44.9027015,0 3.0941398,44.9028649,0 3.0947461,44.9029969,0 3.0967193,44.9032759,0 3.0969734,44.9032932,0 3.0976642,44.9033341,0 3.0980037,44.9033393,0 3.0983475,44.9033308,0 3.0985996,44.9033115,0 3.0988731,44.9032665,0 3.0993995,44.9031772,0 3.0998623,44.9030679,0 3.1003240,44.9029906,0 3.1007448,44.9029259,0 3.1011620,44.9028729,0 3.1015628,44.9028062,0 3.1019715,44.9027731,0 3.1028575,44.9027775,0 3.1033355,44.9027928,0 3.1038564,44.9027386,0</coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>TarmacSmooth</name>
+        <Point>
+          <coordinates>3.0854832,44.8879730,0</coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>start</name>
+        <Point>
+          <coordinates>3.0870678,44.8883956,0</coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>stop</name>
+        <Point>
+          <coordinates>3.1036843,44.9027632,0</coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>finish</name>
+        <Point>
+          <coordinates>3.1017760,44.9027840,0</coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>GravelHard</name>
+        <Point>
+          <coordinates>3.0895584,44.8948173,0</coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>TarmacSmooth</name>
+        <Point>
+          <coordinates>3.0850675,44.9003083,0</coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Concrete</name>
+        <Point>
+          <coordinates>3.0969798,44.9032936,0</coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>TarmacSmooth</name>
+        <Point>
+          <coordinates>3.1011309,44.9028848,0</coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>TarmacSmooth</name>
+        <Point>
+          <coordinates>3.0899214,44.9023124,0</coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>TarmacSmooth</name>
+        <Point>
+          <coordinates>3.0877517,44.8994472,0</coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>TarmacSmooth</name>
+        <Point>
+          <coordinates>3.0919310,44.8996999,0</coordinates>
+        </Point>
+      </Placemark>
+      <Folder>
+        <name>sideRoads</name>
+        <description>Side roads at this stage's junctions, each from the junction to where it is taped off (ACR Map Generator)</description>
+        <Placemark>
+          <name>unclassified TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0856450,44.8880510,0 3.0852373,44.8878154,0 3.0850027,44.8876085,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>secondary TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0876219,44.8883868,0 3.0876137,44.8882872,0 3.0876235,44.8881985,0 3.0876525,44.8881104,0 3.0877702,44.8879012,0 3.0879144,44.8876615,0 3.0879407,44.8876108,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>unclassified TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0876219,44.8883868,0 3.0881990,44.8882629,0 3.0889484,44.8880579,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>secondary TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0894800,44.8925319,0 3.0895098,44.8926533,0 3.0895185,44.8927289,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>unclassified TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0954084,44.8956079,0 3.0957140,44.8955605,0 3.0958872,44.8956225,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>unclassified TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0927196,44.9011495,0 3.0927437,44.9012179,0 3.0928483,44.9013243,0 3.0930361,44.9015067,0 3.0932614,44.9017460,0 3.0934626,44.9020196,0 3.0936101,44.9023084,0 3.0937007,44.9024089,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>secondary TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0895185,44.8927289,0 3.0895098,44.8926533,0 3.0894800,44.8925319,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>secondary TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0897023,44.8948490,0 3.0897230,44.8949742,0 3.0897349,44.8951071,0 3.0897380,44.8952104,0 3.0897226,44.8953255,0 3.0896920,44.8954574,0 3.0896546,44.8955727,0 3.0895761,44.8957429,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>track GravelHard</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0807044,44.8957852,0 3.0807369,44.8954569,0 3.0807387,44.8954259,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>track GravelHard</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0793547,44.8969602,0 3.0789453,44.8971723,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>Rue des Forgerons TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0851210,44.9004932,0 3.0852184,44.9004568,0 3.0854300,44.9004380,0 3.0855865,44.9005060,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>service TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0854543,44.9012777,0 3.0853771,44.9013337,0 3.0852752,44.9014533,0 3.0852907,44.9015948,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>Rue du Four TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0857374,44.9014992,0 3.0858090,44.9014343,0 3.0858814,44.9013204,0 3.0859606,44.9012435,0 3.0860309,44.9012152,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>service TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0858611,44.9016096,0 3.0857714,44.9016471,0 3.0855059,44.9017174,0 3.0853867,44.9017221,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>Route du Barrage TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0861397,44.9018089,0 3.0860915,44.9019529,0 3.0860965,44.9020696,0 3.0860470,44.9021995,0 3.0857062,44.9025426,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>Rue de Mallet TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0865001,44.9015717,0 3.0871139,44.9015888,0 3.0873055,44.9016188,0 3.0875364,44.9016718,0 3.0877489,44.9017385,0 3.0880124,44.9018440,0 3.0882980,44.9019526,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>Rue du Four TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0865898,44.9012136,0 3.0864186,44.9012111,0 3.0863776,44.9012045,0 3.0861389,44.9012378,0 3.0860908,44.9012275,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>Rue des Forgerons TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0871745,44.9005944,0 3.0869250,44.9005396,0 3.0866796,44.9005341,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>Rue Belle Vue TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0877517,44.8994472,0 3.0878410,44.8993085,0 3.0879773,44.8991315,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>residential TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0879384,44.9003864,0 3.0881774,44.9001576,0 3.0882634,44.9001138,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>residential TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0882814,44.9007216,0 3.0885422,44.9006402,0 3.0887085,44.9005452,0 3.0887089,44.9005392,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>Rue de Mallet TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0899214,44.9023124,0 3.0898281,44.9023135,0 3.0897274,44.9023124,0 3.0896114,44.9022971,0 3.0893798,44.9022464,0 3.0889237,44.9021397,0 3.0886932,44.9020793,0 3.0883474,44.9019684,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>Rue Belle Vue TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0899214,44.9023124,0 3.0900280,44.9024027,0 3.0901382,44.9024943,0 3.0903498,44.9026568,0 3.0905696,44.9028256,0 3.0907107,44.9029372,0 3.0908104,44.9030441,0 3.0909654,44.9032273,0 3.0910963,44.9033860,0 3.0911852,44.9034765,0 3.0913125,44.9036004,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>unclassified TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0938632,44.9026768,0 3.0938676,44.9026181,0 3.0938139,44.9025345,0 3.0936549,44.9023581,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>unclassified TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0942141,44.9028556,0 3.0941964,44.9028915,0 3.0942044,44.9029409,0 3.0942930,44.9030644,0 3.0943767,44.9031842,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>unclassified TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.0968238,44.9032889,0 3.0977787,44.9035929,0 3.0995932,44.9039427,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>unclassified TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.1011309,44.9028848,0 3.1008233,44.9031710,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>unclassified TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.1040706,44.9026872,0 3.1043710,44.9024592,0 3.1044304,44.9024368,0</coordinates>
+          </LineString>
+        </Placemark>
+      </Folder>
+    </Folder>
+    <Folder>
+      <name>SS3</name>
+      <description>Chambon</description>
+      <Placemark>
+        <name>route</name>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>3.1056173,44.8687454,0 3.1057650,44.8685992,0 3.1057674,44.8685878,0 3.1056118,44.8687454,0 3.1055152,44.8690057,0 3.1054508,44.8690662,0 3.1054311,44.8691108,0 3.1054367,44.8691476,0 3.1054968,44.8691688,0 3.1055657,44.8691642,0 3.1057345,44.8690778,0 3.1059808,44.8688568,0 3.1062856,44.8685543,0 3.1066105,44.8682763,0 3.1068869,44.8681289,0 3.1069162,44.8681504,0 3.1069527,44.8681610,0 3.1070441,44.8681369,0 3.1071435,44.8680824,0 3.1073024,44.8680064,0 3.1074909,44.8679642,0 3.1077428,44.8678778,0 3.1080056,44.8677544,0 3.1081729,44.8676965,0 3.1082303,44.8677223,0 3.1082565,44.8677593,0 3.1082546,44.8678087,0 3.1082259,44.8678452,0 3.1081571,44.8678663,0 3.1080272,44.8678737,0 3.1079475,44.8678842,0 3.1077428,44.8680045,0 3.1074747,44.8681081,0 3.1072474,44.8682516,0 3.1069669,44.8684853,0 3.1067688,44.8687306,0 3.1065322,44.8689488,0 3.1064753,44.8690237,0 3.1065078,44.8690985,0 3.1065891,44.8691216,0 3.1066622,44.8690870,0 3.1068166,44.8688682,0 3.1071517,44.8686307,0 3.1073548,44.8685083,0 3.1081368,44.8681844,0 3.1082343,44.8681608,0 3.1083400,44.8681628,0 3.1086751,44.8682708,0 3.1088173,44.8683068,0 3.1089038,44.8683108,0 3.1089999,44.8682773,0 3.1090509,44.8682348,0 3.1090813,44.8681024,0 3.1091280,44.8680434,0 3.1092357,44.8680175,0 3.1093514,44.8680420,0 3.1095099,44.8681024,0 3.1100533,44.8681675,0 3.1102899,44.8682708,0 3.1104727,44.8683140,0 3.1106453,44.8683212,0 3.1109094,44.8682636,0 3.1111111,44.8681689,0 3.1111718,44.8681727,0 3.1112174,44.8682181,0 3.1112254,44.8682723,0 3.1111835,44.8683251,0 3.1111098,44.8683552,0 3.1110211,44.8683644,0 3.1106555,44.8684723,0 3.1105615,44.8684913,0 3.1104524,44.8684939,0 3.1103875,44.8684923,0 3.1103102,44.8684795,0 3.1100723,44.8683991,0 3.1099446,44.8684076,0 3.1098255,44.8684444,0 3.1097333,44.8685199,0 3.1096805,44.8686091,0 3.1094673,44.8691417,0 3.1094410,44.8691917,0 3.1093860,44.8692281,0 3.1092591,44.8692543,0 3.1091696,44.8692479,0 3.1091016,44.8692137,0 3.1089778,44.8691044,0 3.1088758,44.8690195,0 3.1087970,44.8689785,0 3.1087214,44.8689737,0 3.1086345,44.8689834,0 3.1084517,44.8690554,0 3.1082084,44.8692220,0 3.1081056,44.8693455,0 3.1080366,44.8694896,0 3.1078981,44.8696563,0 3.1075072,44.8699407,0 3.1072127,44.8701325,0 3.1070804,44.8703053,0 3.1069689,44.8704877,0 3.1068647,44.8705815,0 3.1067289,44.8706688,0 3.1061198,44.8709166,0 3.1058924,44.8709699,0 3.1057164,44.8709958,0 3.1055005,44.8709968,0 3.1053948,44.8710131,0 3.1053183,44.8710402,0 3.1052794,44.8710866,0 3.1052542,44.8711658,0 3.1052626,44.8712671,0 3.1052299,44.8713073,0 3.1052342,44.8713616,0 3.1053375,44.8715796,0 3.1055172,44.8717994,0 3.1055317,44.8718453,0 3.1055295,44.8718796,0 3.1055156,44.8719080,0 3.1054778,44.8719180,0 3.1053721,44.8719156,0 3.1052661,44.8718918,0 3.1050409,44.8717778,0 3.1049394,44.8716785,0 3.1048987,44.8716229,0 3.1048576,44.8716040,0 3.1048079,44.8716044,0 3.1047820,44.8716438,0 3.1048207,44.8717348,0 3.1048451,44.8718643,0 3.1048945,44.8719807,0 3.1050328,44.8721561,0 3.1052292,44.8723453,0 3.1053144,44.8724383,0 3.1053867,44.8725459,0 3.1056427,44.8732348,0 3.1058691,44.8738243,0 3.1059609,44.8739618,0 3.1060660,44.8740737,0 3.1061660,44.8741272,0 3.1062897,44.8741730,0 3.1064122,44.8742150,0 3.1064730,44.8742524,0 3.1064986,44.8742935,0 3.1064879,44.8743458,0 3.1064222,44.8744373,0 3.1063766,44.8745273,0 3.1063737,44.8746022,0 3.1064101,44.8746946,0 3.1065714,44.8749653,0 3.1067226,44.8752068,0 3.1068256,44.8754549,0 3.1069151,44.8757725,0 3.1069504,44.8759034,0 3.1069613,44.8759491,0 3.1069546,44.8759814,0 3.1070404,44.8760736,0 3.1071464,44.8761733,0 3.1071839,44.8762351,0 3.1072470,44.8763035,0 3.1073113,44.8763292,0 3.1074522,44.8763425,0 3.1075045,44.8763701,0 3.1075326,44.8764309,0 3.1075688,44.8764822,0 3.1076493,44.8765136,0 3.1077043,44.8765763,0 3.1077110,44.8766029,0 3.1077915,44.8766723,0 3.1079323,44.8767854,0 3.1079953,44.8768015,0 3.1080650,44.8768186,0 3.1081388,44.8769127,0 3.1081616,44.8769792,0 3.1081616,44.8770600,0 3.1082193,44.8771246,0 3.1082716,44.8771712,0 3.1083306,44.8772871,0 3.1083668,44.8773242,0 3.1084245,44.8773622,0 3.1084446,44.8773936,0 3.1084245,44.8774430,0 3.1084043,44.8775551,0 3.1084191,44.8776084,0 3.1084003,44.8776663,0 3.1084137,44.8776939,0 3.1084338,44.8777490,0 3.1084566,44.8778212,0 3.1084915,44.8778792,0 3.1085371,44.8779866,0 3.1085331,44.8780455,0 3.1084888,44.8780949,0 3.1084861,44.8781900,0 3.1084835,44.8782688,0 3.1084647,44.8783420,0 3.1084271,44.8784351,0 3.1083655,44.8785159,0 3.1083306,44.8786214,0 3.1082555,44.8787772,0 3.1081616,44.8789388,0 3.1081066,44.8791194,0 3.1080409,44.8792277,0 3.1079658,44.8793626,0 3.1079470,44.8794082,0 3.1078800,44.8794548,0 3.1078210,44.8795090,0 3.1077807,44.8795945,0 3.1077056,44.8796297,0 3.1076506,44.8797104,0 3.1075460,44.8797836,0 3.1074522,44.8798273,0 3.1074092,44.8798824,0 3.1073771,44.8799585,0 3.1073784,44.8801637,0 3.1074495,44.8802607,0 3.1075299,44.8803481,0 3.1075648,44.8804403,0 3.1075742,44.8805533,0 3.1075863,44.8806360,0 3.1075474,44.8807510,0 3.1074991,44.8809126,0 3.1074951,44.8810741,0 3.1075273,44.8812261,0 3.1075594,44.8813183,0 3.1075460,44.8813896,0 3.1074911,44.8814428,0 3.1074361,44.8814732,0 3.1073931,44.8815302,0 3.1072912,44.8816129,0 3.1072349,44.8816671,0 3.1071920,44.8817459,0 3.1070952,44.8817657,0 3.1067894,44.8819090,0 3.1065281,44.8820435,0 3.1063136,44.8821518,0 3.1061115,44.8822653,0 3.1058575,44.8824173,0 3.1056677,44.8825623,0 3.1055025,44.8826566,0 3.1054187,44.8827195,0 3.1053373,44.8828243,0 3.1052634,44.8829606,0 3.1052461,44.8831353,0 3.1052486,44.8832628,0 3.1051771,44.8835231,0 3.1050957,44.8836820,0 3.1050341,44.8837467,0 3.1048270,44.8838689,0 3.1047604,44.8839615,0 3.1047678,44.8840803,0 3.1048270,44.8842270,0 3.1048788,44.8843807,0 3.1049213,44.8844577,0 3.1050002,44.8845503,0 3.1051112,44.8846359,0 3.1053207,44.8847075,0 3.1055771,44.8847722,0 3.1059633,44.8848373,0 3.1062600,44.8848857,0 3.1064900,44.8849059,0 3.1064952,44.8848479,0 3.1065370,44.8847738,0 3.1065806,44.8847367,0 3.1066312,44.8847170,0 3.1067218,44.8847133,0 3.1068316,44.8847330,0 3.1069432,44.8847787,0 3.1070408,44.8848219,0 3.1071611,44.8848331,0 3.1072779,44.8848022,0 3.1073599,44.8847688,0 3.1074958,44.8847108,0 3.1076396,44.8846650,0 3.1078558,44.8844522,0 3.1079671,44.8843249,0 3.1080141,44.8842451,0 3.1080264,44.8840966,0 3.1079980,44.8839429,0 3.1079846,44.8838222,0 3.1079346,44.8837212,0 3.1079296,44.8836445,0 3.1079792,44.8835533,0 3.1080356,44.8834940,0 3.1082032,44.8834754,0 3.1084875,44.8834163,0 3.1086323,44.8833956,0 3.1087825,44.8834032,0 3.1089582,44.8833984,0 3.1091256,44.8833668,0 3.1093981,44.8832616,0 3.1094853,44.8832179,0 3.1097388,44.8831992,0 3.1098380,44.8832036,0 3.1099152,44.8832451,0 3.1100137,44.8832606,0 3.1102054,44.8832302,0 3.1103452,44.8831984,0 3.1104804,44.8832122,0 3.1105949,44.8832471,0 3.1106802,44.8832796,0 3.1108159,44.8832832,0 3.1108948,44.8833005,0 3.1109928,44.8833480,0 3.1111362,44.8834022,0 3.1113199,44.8834906,0 3.1115388,44.8836715,0 3.1117705,44.8838764,0 3.1119221,44.8839723,0 3.1119529,44.8839952,0 3.1120039,44.8840636,0 3.1120648,44.8841118,0 3.1122171,44.8842071,0 3.1123539,44.8843201,0 3.1124411,44.8844294,0 3.1126409,44.8845539,0 3.1128769,44.8847639,0 3.1129413,44.8848408,0 3.1130196,44.8848693,0 3.1130687,44.8848960,0 3.1130995,44.8849349,0 3.1132471,44.8850185,0 3.1135046,44.8851687,0 3.1136570,44.8852423,0 3.1137594,44.8852770,0 3.1139833,44.8853454,0 3.1141972,44.8854063,0 3.1142851,44.8853967,0 3.1144192,44.8853226,0 3.1145703,44.8851832,0 3.1149883,44.8847141,0 3.1153419,44.8844988,0 3.1156320,44.8843508,0 3.1159454,44.8841681,0 3.1162458,44.8840940,0 3.1164427,44.8840276,0 3.1165913,44.8839665,0 3.1169156,44.8837948,0 3.1172259,44.8836516,0 3.1176059,44.8834947,0 3.1178901,44.8834045,0 3.1183120,44.8833205,0 3.1185874,44.8832736,0 3.1189186,44.8831390,0 3.1190267,44.8831007,0 3.1193509,44.8829401,0 3.1199342,44.8826220,0 3.1203644,44.8823731,0 3.1208600,44.8820648,0 3.1212224,44.8818036,0 3.1214122,44.8816595,0 3.1217697,44.8814377,0 3.1220581,44.8812953,0 3.1225722,44.8811127,0 3.1227620,44.8810691,0 3.1231626,44.8810018,0 3.1237056,44.8809034,0 3.1243367,44.8807354,0 3.1250200,44.8805748,0 3.1254149,44.8804678,0 3.1257571,44.8803899,0 3.1256939,44.8804460,0 3.1257571,44.8803899,0 3.1261355,44.8801049,0 3.1267401,44.8795934,0 3.1269617,44.8793978,0 3.1271334,44.8792829,0 3.1272308,44.8792115,0 3.1272917,44.8791040,0 3.1273834,44.8789434,0 3.1274100,44.8788262,0 3.1273892,44.8786804,0 3.1274024,44.8785552,0 3.1274413,44.8784998,0 3.1275169,44.8784470,0 3.1276216,44.8784092,0 3.1278187,44.8783703,0 3.1279277,44.8782942,0 3.1279670,44.8782565,0 3.1279905,44.8782111,0 3.1279905,44.8781268,0 3.1279194,44.8780577,0 3.1276618,44.8779817,0 3.1273644,44.8778904,0</coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>GravelHard</name>
+        <Point>
+          <coordinates>3.1069546,44.8759814,0</coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>TarmacSmooth</name>
+        <Point>
+          <coordinates>3.1257571,44.8803899,0</coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>TarmacSmooth</name>
+        <Point>
+          <coordinates>3.1059633,44.8848373,0</coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>GravelHard</name>
+        <Point>
+          <coordinates>3.1074958,44.8847108,0</coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>start</name>
+        <Point>
+          <coordinates>3.1061214,44.8687225,0</coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>split</name>
+        <Point>
+          <coordinates>3.1071464,44.8761733,0</coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>split</name>
+        <Point>
+          <coordinates>3.1149883,44.8847141,0</coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>finish</name>
+        <Point>
+          <coordinates>3.1261355,44.8801049,0</coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>stop</name>
+        <Point>
+          <coordinates>3.1274100,44.8788262,0</coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>TarmacSmooth</name>
+        <Point>
+          <coordinates>3.1055305,44.8689897,0</coordinates>
+        </Point>
+      </Placemark>
+      <Folder>
+        <name>sideRoads</name>
+        <description>Side roads at this stage's junctions, each from the junction to where it is taped off (ACR Map Generator)</description>
+        <Placemark>
+          <name>service TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.1056173,44.8687454,0 3.1057650,44.8685992,0 3.1059029,44.8684481,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>tertiary TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.1068869,44.8681289,0 3.1069064,44.8680836,0 3.1069478,44.8680351,0 3.1072581,44.8679053,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>tertiary TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.1052626,44.8712671,0 3.1054659,44.8714953,0 3.1055681,44.8715484,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>Route du Chambon TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.1069546,44.8759814,0 3.1069173,44.8759701,0 3.1068536,44.8759277,0 3.1066343,44.8757082,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>Rue de Laval TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.1064900,44.8849059,0 3.1065423,44.8849541,0 3.1067392,44.8850727,0 3.1068594,44.8851508,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>track GravelHard</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.1164427,44.8840276,0 3.1162932,44.8840048,0 3.1161868,44.8839619,0 3.1161046,44.8839074,0 3.1160151,44.8838992,0 3.1159879,44.8839058,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>track GravelHard</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.1164427,44.8840276,0 3.1163249,44.8841054,0 3.1161734,44.8841671,0 3.1160202,44.8842214,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>unclassified TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.1257571,44.8803899,0 3.1256939,44.8804460,0 3.1256433,44.8805157,0 3.1256053,44.8805961,0 3.1255937,44.8806749,0 3.1255865,44.8807204,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>track GravelHard</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.1276216,44.8784092,0 3.1271256,44.8783361,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>track GravelHard</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.1279905,44.8782111,0 3.1280713,44.8781580,0 3.1281628,44.8780721,0 3.1282773,44.8779182,0</coordinates>
+          </LineString>
+        </Placemark>
+        <Placemark>
+          <name>Route de Laval TarmacSmooth</name>
+          <Style>
+            <LineStyle>
+              <color>ff3d8aff</color>
+              <width>4</width>
+            </LineStyle>
+          </Style>
+          <LineString>
+            <tessellate>1</tessellate>
+            <coordinates>3.1273644,44.8778904,0 3.1271464,44.8777768,0 3.1270638,44.8777031,0 3.1270384,44.8776316,0</coordinates>
+          </LineString>
+        </Placemark>
+      </Folder>
+    </Folder>
+  </Document>
+</kml>

@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACR Map Generator</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
+</head>
+<body>
+<div id="projectbar">
+  <div class="toolbar">
+    <button id="new-project" title="A new project (one location) in the projects folder: empty (then draw its stages: right-click the location, New stage) or from a route file (KML, KMZ, GPX or GeoJSON)" data-i18n-title="bar.new.title" data-i18n="bar.new">New project…</button>
+    <button id="open" class="primary" title="Open a project (its .acrmg file)" data-i18n-title="bar.open.title" data-i18n="bar.open">Open…</button>
+    <button id="save" title="Save the edits (Ctrl+S) into the project (each stage's route file, &lt;stage&gt;.route.geojson); a route file opened from elsewhere stays as it was" disabled data-i18n-title="bar.save.title" data-i18n="bar.save">Save</button>
+    <button id="export-kml" title="All the location's stages as one KMZ to share (Google My Maps, Google Earth): their lines, start, splits, finish and stop, with each stage's length, surfaces and author. No surface tags or side roads: to pass on the project itself, use Export this project in Settings" disabled data-i18n-title="bar.exportKml.title" data-i18n="bar.exportKml">Export KML…</button>
+  </div>
+  <span id="project-title">
+    <span id="project-name" title="The project open: its location and stages" data-i18n-title="bar.projectName.title"></span>
+    <span id="unsaved" title="Edits not saved yet: Save (Ctrl+S) writes them" hidden data-i18n-title="bar.unsaved.title" data-i18n="bar.unsaved">● unsaved</span>
+    <span id="file" class="muted">New project (empty, or from a route file: KML, GPX…), or Open one (.acrmg): a project is a location, its stages are its lines</span>
+  </span>
+  <div class="app-id">
+    <span id="app-name">ACR Map Generator</span>
+    <a href="#" id="app-update" class="app-update" hidden></a>
+    <a href="#" id="app-github" title="The project on GitHub" data-i18n-title="bar.github.title" data-i18n="bar.github">GitHub</a>
+    <button id="log-toggle" type="button" title="The log, under the map: what the app and its builds did (Ctrl+`)" data-i18n-title="bar.log.title" data-i18n="bar.log">Log</button>
+    <button id="settings" title="Settings: the projects folder, the game's folder, the builder's work folder, the project's LiDAR download, exporting the project as a zip" data-i18n-title="bar.settings.title" data-i18n="bar.settings">Settings</button>
+    <button id="about" title="About this app" data-i18n-title="bar.about.title" data-i18n="bar.about">About</button>
+  </div>
+</div>
+<div id="topbar">
+  <nav id="steps" aria-label="Steps">
+    <button data-step="1" class="step on" title="Draw and mark the route of each stage (Ctrl+1)" data-i18n-title="steps.route.title"><span class="n">1</span><span data-i18n="steps.route">Route</span></button>
+    <span class="link"></span>
+    <button data-step="2" class="step" title="Per stage: the road's surfaces and its look in the game, the ground's look, the ditches, walls and rockfaces beside the road, and the trees and buildings (Ctrl+2)" data-i18n-title="steps.terrain.title"><span class="n">2</span><span data-i18n="steps.terrain">Terrain</span></button>
+    <span class="link"></span>
+    <button data-step="3" class="step" title="Per stage: what stands along the road, the guardrails and parapets (Ctrl+3)" data-i18n-title="steps.props.title"><span class="n">3</span><span data-i18n="steps.props">Props</span></button>
+    <span class="link"></span>
+    <button data-step="4" class="step" title="The co-driver's pacenotes, from the stage's line as fetched, edited on the map (Ctrl+4)" data-i18n-title="steps.pacenotes.title"><span class="n">4</span><span data-i18n="steps.pacenotes">Pacenotes</span></button>
+    <span class="link"></span>
+    <button data-step="5" class="step" title="Menu images, descriptions and credits (Ctrl+5)" data-i18n-title="steps.menu.title"><span class="n">5</span><span data-i18n="steps.menu">Menu</span></button>
+    <span class="link"></span>
+    <button data-step="6" class="step" title="The Stage IR of each stage, with its calls and menu: what the builder makes the mod from (Ctrl+6)" data-i18n-title="steps.build.title"><span class="n">6</span><span data-i18n="steps.build">Build</span></button>
+    <span class="link"></span>
+    <button data-step="7" class="step" title="Build the ACR mod and install it (Ctrl+7)" data-i18n-title="steps.install.title"><span class="n">7</span><span data-i18n="steps.install">Install</span></button>
+  </nav>
+  <div class="toolbar step-tools" data-step="1 2 3"><!-- Route, Terrain and Props: the line (L) and the edges (W) are edited in all three -->
+    <button id="fetch-stage" data-i18n-title="route.fetch.stage.title" title="Fetch the selected stage's data around its line (terrain, OSM roads, canopy, point cloud, aerial imagery) and measure the line on it (width, heights, the LiDAR suggestion and the stretches to check): when there is none yet, or the line changed (edits are saved first)" disabled>Fetch</button>
+    <button id="fetch-all" data-i18n-title="route.fetch.all.title" title="Fetch the data of every stage that needs it, one after the other" disabled>Fetch all</button>
+    <button id="fetch-cancel" title="Stop after the step that is running" hidden data-i18n-title="route.fetch.cancel.title" data-i18n="route.fetch.cancel">Cancel</button>
+  </div>
+  <div class="toolbar step-tools" data-step="6" hidden>
+    <button id="build-stage" class="primary" title="Build the selected stage from the project as saved (edits are saved first): LiDAR terrain, centre line, Stage IR" disabled>Build stage</button>
+    <button id="build-all" title="Build every stage of the file, one after the other" disabled>Build all</button>
+    <button id="build-cancel" title="Stop after the step that is running" data-i18n-title="build.cancel.title" data-i18n="build.cancel" hidden>Cancel</button>
+    <span id="build-wait" class="muted small" data-i18n="build.wait" hidden>An install is running: build once it is done.</span>
+    <label class="row tight" title="Run every step again, even those that are up to date" data-i18n-title="build.force.title"><input type="checkbox" id="build-force"> <span data-i18n="build.force">Rebuild all steps</span></label>
+  </div>
+  <div class="toolbar step-tools" data-step="7" hidden>
+    <button id="install-all" class="primary" title="Build and install every stage of the project that has a Stage IR and is not installed, or is out of date" data-i18n-title="install.all.title" disabled data-i18n="install.all">Install all</button>
+    <button id="install-cancel" title="Stop after the step that is running (the copy into the game's mods folder, once started, finishes)" data-i18n-title="install.cancel.title" hidden data-i18n="install.cancel">Cancel</button>
+    <span id="install-wait" class="muted small" data-i18n="install.wait" hidden>A build or a fetch is running: install once it is done.</span>
+    <span class="sep"></span>
+    <button id="uninstall-all" title="Take every stage of this project out of the game (other projects' stay)" data-i18n-title="install.uninstallAll.title" disabled data-i18n="install.uninstallAll">Uninstall all</button>
+    <button id="install-check" title="Whether the install is still current: the other stage mods it is stacked on unchanged since (after installing, updating or removing another stage mod, or a game update: install again)" data-i18n-title="install.check.title" data-i18n="install.check">Check</button>
+  </div>
+</div>
+<div id="file-warnings" hidden></div>
+<main>
+  <aside id="aside">
+    <section id="tree-box" hidden>
+      <h3 data-i18n="map.tree.heading">Stages</h3>
+      <div class="row colour-row">
+        <label title="Draw every stage in one colour (a view setting, not saved in the file)" data-i18n-title="map.tree.oneColour.title"><input type="checkbox" id="one-colour" checked> <span data-i18n="map.tree.oneColour">One colour</span></label>
+        <input type="color" id="uniform-colour" value="#fbc02d" title="The colour of every stage" data-i18n-title="map.tree.colour.title">
+        <span class="muted" id="colour-hint"></span>
+      </div>
+      <ul id="tree" class="tree"></ul>
+    </section>
+
+    <section id="location-edit" hidden>
+      <h3 data-i18n="map.loc.heading">Location</h3>
+      <div class="muted" data-i18n="map.loc.help">The route file is the location: its name and description are the KML document's.</div>
+      <label class="field"><span data-i18n="map.loc.name">Name (menu text)</span><input id="loc-name"></label>
+      <label class="field"><span data-i18n="map.loc.desc">Description</span><textarea id="loc-desc" rows="4"></textarea></label>
+      <h4 data-i18n="map.loc.madeBy">Made by</h4>
+      <label class="field"><span data-i18n="map.loc.author">Name or nickname</span><input id="author-name" placeholder="shown with the stages" data-i18n-placeholder="map.loc.author.placeholder"></label>
+      <label class="field"><span data-i18n="map.loc.email">Email (optional)</span><input id="author-email" type="email" placeholder="published with the files" data-i18n-placeholder="map.loc.email.placeholder"></label>
+      <label class="field"><span data-i18n="map.loc.url">Website (optional)</span><input id="author-url" type="url" placeholder="https://…"></label>
+      <label class="field" title="Under which licence others may use and change the stage's design (its line, timing, surfaces and placements). Each stage's CREDITS.md names it; kept in the project file at once" data-i18n-title="map.loc.licence.title"><span data-i18n="map.loc.licence">Licence of the design</span><select id="loc-licence"></select></label>
+      <h4 title="Which of the game's regions the stages' weather comes from: how often it rains, clouds over, fogs or snows, and how warm it is" data-i18n-title="map.loc.weather.title" data-i18n="map.loc.weather">Weather in the game</h4>
+      <div class="muted small" data-i18n="map.loc.weather.help">For every stage of the location; kept in the project file at once (installed stages: Update).</div>
+      <div id="loc-weather" hidden></div>
+      <div id="loc-meta" class="muted"></div>
+      <div class="actions"><button id="loc-apply" class="primary" title="Apply the name, description and author; Save (Ctrl+S) keeps them (a new name moves the location's folder then: it asks first)" data-i18n-title="map.loc.apply.title" data-i18n="map.loc.apply">Apply</button></div>
+    </section>
+
+    <section id="stage-box" hidden>
+      <h3 id="stage-title"></h3>
+      <label class="field place-field"><span data-i18n="route.place">Place (the stage's menu name)</span><span class="place-row"><input id="stage-place" placeholder="e.g. Maurines" autocomplete="off" data-i18n-placeholder="route.place.placeholder"><button type="button" id="stage-place-suggest" title="Names from the places at the stage's start and finish (OpenStreetMap), to pick from" data-i18n-title="route.place.suggest.title" data-i18n="route.place.suggest">Suggest</button></span><ul id="stage-place-list" class="pick-list" hidden></ul></label>
+      <div id="stage-meta" class="muted"></div>
+      <div id="errors"></div>
+
+      <h4 title="The stage's data, fetched around its line (Fetch): what the build makes the road from" data-i18n-title="route.data.title" data-i18n="route.data">Data</h4>
+      <ol id="fetch-steps" class="list steps"></ol>
+
+      <h4 title="What Fetch found measuring the line on the LiDAR (its centre line step): where the LiDAR suggests another line, and the stretches to look at; a click shows one on the map" data-i18n-title="route.checks.title" data-i18n="route.checks">Checks</h4>
+      <div id="fetch-checks"></div>
+
+      <h4 data-i18n="route.surfaces">Surfaces</h4>
+      <div id="surface-source" class="muted"></div>
+      <label class="row"><span data-i18n="route.gravel">Unpaved roads as</span>
+        <select id="gravel"></select>
+      </label>
+      <ol id="surface-list" class="list"></ol>
+      <button id="osm-to-marks" title="Turn OSM's surface changes into surface placemarks, to move or change them on the map" hidden data-i18n-title="route.osmToMarks.title" data-i18n="route.osmToMarks">Add as placemarks</button>
+
+      <h4 data-i18n="route.timing">Timing</h4>
+      <ol id="marks" class="list"></ol>
+
+      <div id="warnings-box" hidden>
+        <h4 data-i18n="route.warnings">Warnings</h4>
+        <ul id="warnings" class="list"></ul>
+      </div>
+
+      <div class="actions">
+        <button id="show-toml" title="Show or hide what the stage file will hold: Save keeps the edits, Build writes the route's part" data-i18n-title="route.showToml.title" data-i18n="route.showToml">Stage file preview</button>
+      </div>
+      <div class="actions">
+        <button id="edit" title="Move, delete and add placemarks on the map (E)" data-i18n-title="route.edit.title">Edit placemarks</button>
+        <button id="revert" title="Back to the placemarks in the file" hidden data-i18n-title="route.revert.title">Revert</button>
+      </div>
+    </section>
+
+    <section id="terrain-box" hidden>
+      <h3 id="terrain-title">Terrain</h3>
+      <div id="terrain-meta"></div>
+      <div id="terrain-controls" hidden>
+        <div data-part="terrain">
+        <h4 class="terrain-sub" data-i18n="terrain.surfaces">Road surfaces</h4>
+        <div id="terrain-surf-source" class="muted small"></div>
+        <ol id="terrain-surf-list" class="list"></ol>
+        <div class="row tight">
+          <button id="terrain-surf-detect" data-i18n="terrain.surf.detect" data-i18n-title="terrain.surf.detect.title" title="Work out the stretches from OSM's surface tags along the route (paved / unpaved), as surface placemarks: a suggestion to check on the aerial imagery and change here">Detect</button>
+          <button id="terrain-surf-add" data-i18n="terrain.surf.add" data-i18n-title="terrain.surf.add.title" title="Add a surface change: then click on the road where the new surface starts">Add a change</button>
+        </div>
+        <p class="muted small hint" data-i18n="terrain.surf.hint" data-i18n-title="terrain.surf.hint.title" title="Drag a change along the road to move it, right-click it to remove it. Pick each stretch's surface (how it drives: grip, sound) and its look (which of the game's stages its road is drawn like) in the list. They are the route's surface placemarks (also in 1 · Route): Save keeps them, Build (6) writes them into the stage file.">Drag a change to move it, right-click to remove it.</p>
+        <div id="terrain-stones" class="row tight" hidden data-i18n-title="terrain.stones.title" title="How many loose stones lie on the gravel and along the asphalt, of what the game's own stages have (Off: none). To drive over, nothing to hit. Build (6) lays them">
+          <span class="adv-label" data-i18n="terrain.stones">Loose stones</span><input type="range" data-table="roadside" data-key="loose_stones_pct" data-unit=" %" data-zero="Off"><output></output>
+        </div>
+        <p id="terrain-stones-none" class="muted small" hidden data-i18n="terrain.stones.none">No loose stones on this road: gravel has them, and asphalt with an Alsace look.</p>
+        <h4 class="terrain-sub" data-i18n="terrain.markings">Road markings</h4>
+        <div id="terrain-paint" class="row tight" data-i18n-title="terrain.paint.title" title="White lines painted on the tarmac (TarmacSmooth) stretches: along both edges, and a centre line where the road is 5 m wide or more, dashed, solid through tight bends ([road_lines] in the stage file for the rest)">
+          <label><input type="checkbox" data-kind="road_lines"> <span data-i18n="terrain.paint.lines">Painted lines</span></label>
+        </div>
+        <h4 class="terrain-sub" data-i18n="terrain.ground">Ground look</h4>
+        <div id="terrain-ground"></div>
+        </div>
+        <h4 class="terrain-sub" id="roadside-head">Roadside</h4>
+        <div id="roadside-rows" class="roadside-rows"></div>
+        <div class="row tight">
+          <button id="terrain-generate" data-i18n="terrain.generate">Place all by terrain</button>
+        </div>
+        <p class="muted small hint" data-i18n="terrain.roadside.hint" data-i18n-title="terrain.roadside.hint.title" title="What is on the map is what the build makes. The map's tools put one by hand (Terrain's Roadside, Props' sets; click where it starts, on its side of the road, then where it ends). Drag an end along the road to move it, right-click one to remove it, click a ditch to set its depth and lining, Ctrl+Z undoes. Save (Ctrl+S) keeps the changes, with the rest of the project.">What is on the map is built. Add one with the map's tools; drag an end to move it, right-click to remove it.</p>
+        <div data-part="props" id="rally-box">
+          <h4 class="terrain-sub" data-i18n="props.heading">Rally items</h4>
+          <div class="row tight" data-i18n-title="props.on.title" title="Signs, tape, barriers, vehicles and spectators along the stage, by the rules of the safety guides when you press By rules, or by hand ([rally] in the stage file). Off: none of it is built">
+            <label><input type="checkbox" id="rally-on"> <span data-i18n="props.on">Signs, tape and spectators</span></label>
+          </div>
+          <div id="rally-meta"></div>
+          <div id="rally-controls" hidden>
+            <div id="rally-rows" class="roadside-rows"></div>
+            <div class="row tight" data-i18n-title="props.public.title" title="At most this many, in groups at random where it is safe">
+              <span class="adv-label" data-i18n="props.public">Spectators at most</span><input type="range" id="rally-public" min="0" max="600" step="10"><output id="rally-public-v"></output>
+              <button id="rally-shuffle" data-i18n="props.shuffle" data-i18n-title="props.shuffle.title" title="The same number of spectators in other places">Shuffle</button>
+            </div>
+            <div class="row tight" data-i18n-title="props.marshals.title" title="A prototype: the game's own marshals (Hafren South's) at the start and at the stop zone, moved to this road by the builder: the one who calls the car to the line, the one who stops it after the finish, and those around them. Put in at the install ([rally] marshals in the stage file): a change needs installing again, not building">
+              <label><input type="checkbox" id="rally-marshals"> <span data-i18n="props.marshals">Marshals at the start and the stop (prototype)</span></label>
+            </div>
+            <p class="muted small hint" data-i18n="props.hint" data-i18n-title="props.hint.title" title="The map's Chicane tool puts bales with chevrons, boards and cones anywhere, on the road too; Rally lines has the tape and the crowd barriers: click the line's points, the last one again (or Enter) finishes; Control signs, Safety points, Course marking, Vehicles and Spectators the rest. Drag one to move it; click it for its card on the map's right: turn it (or drag its handle, or Q and E), change which way its chevrons point or add one more; right-click (or Delete) removes it. Ctrl+Z undoes, Save (Ctrl+S) keeps.">Add with the map's tools; drag to move, click to turn, right-click to remove.</p>
+          </div>
+        </div>
+        <details id="terrain-advanced">
+          <summary data-i18n="terrain.advanced">Advanced settings</summary>
+          <div class="adv-group" data-part="terrain"><div id="ground-advanced" hidden>
+            <div class="adv-head" data-i18n="terrain.ground">Ground look</div>
+            <div id="ground-advanced-rows"></div>
+          </div></div>
+          <div class="adv-group" data-part="terrain">
+            <div class="adv-head" data-i18n="terrain.adv.ditches">Ditches</div>
+            <div class="row tight" data-i18n-title="terrain.adv.ditchFinish.title" title="What the ditches are lined with in the game, unless one has its own (click a ditch): concrete, gravel, or dug in the earth (bare soil, driving as the ground beside it)">
+              <span class="adv-label" data-i18n="terrain.lining">Lining</span><select data-table="roadside" data-key="ditch_finish"><option value="concrete" data-i18n="terrain.finish.concrete">Concrete</option><option value="gravel" data-i18n="terrain.finish.gravel">Gravel</option><option value="earth" data-i18n="terrain.finish.earth">Earth</option></select>
+            </div>
+            <div class="row tight" data-i18n-title="terrain.adv.ditchHard.title" title="A concrete-lined ditch drives hard and smooth; off: as the verge's gravel">
+              <label><input type="checkbox" data-table="roadside" data-key="ditch_concrete_hard"> <span data-i18n="terrain.adv.ditchHard">Concrete ditches drive as tarmac</span></label>
+            </div>
+          </div>
+          <div class="adv-group" data-part="terrain">
+            <div class="adv-head" data-i18n="terrain.paint.lines">Painted lines</div>
+            <div class="row tight" data-i18n-title="terrain.adv.centre.title" title="The centre line where the road is wide enough: Auto is dashed, solid through tight bends">
+              <span class="adv-label" data-i18n="terrain.adv.centre">Centre line</span><select data-table="road_lines" data-key="centre">
+                <option value="auto" data-i18n="terrain.adv.centre.auto">Auto (solid in bends)</option><option value="dashed" data-i18n="terrain.adv.centre.dashed">Dashed</option><option value="solid" data-i18n="terrain.adv.centre.solid">Solid</option><option value="none" data-i18n="terrain.adv.centre.none">None</option>
+              </select>
+            </div>
+            <div class="row tight" data-i18n-title="terrain.adv.solidRadius.title" title="Auto: the centre line is solid through bends tighter than this radius, and 30 m either side">
+              <span class="adv-label" data-i18n="terrain.adv.solidRadius">Solid below radius</span><input type="range" data-table="road_lines" data-key="solid_radius_m" data-unit=" m"><output></output>
+            </div>
+            <div class="row tight" data-i18n-title="terrain.adv.centreWidth.title" title="A centre line only where the road is this wide or wider">
+              <span class="adv-label" data-i18n="terrain.adv.centreWidth">Centre from width</span><input type="range" data-table="road_lines" data-key="centre_min_width_m" data-unit=" m"><output></output>
+            </div>
+            <div class="row tight" data-i18n-title="terrain.adv.edges.title" title="A continuous line along each edge, broken where a side road leaves">
+              <label><input type="checkbox" data-table="road_lines" data-key="edges"> <span data-i18n="terrain.adv.edges">Edge lines</span></label>
+            </div>
+          </div>
+          <div class="adv-group" data-part="props">
+            <div class="adv-head" data-i18n="terrain.adv.guardrails">Guardrails</div>
+            <div class="row tight" data-i18n-title="terrain.adv.bendRadius.title" title="Guardrails also on the outside of bends tighter than this radius (Off: no such rule)">
+              <span class="adv-label" data-i18n="terrain.adv.bendRadius">Bends tighter than</span><input type="range" data-table="roadside" data-key="guardrail_bend_radius_m" data-unit=" m" data-zero="Off"><output></output>
+            </div>
+            <div class="row tight" data-i18n-title="terrain.adv.bendDrop.title" title="On such a bend's outside, where the ground falls at least this much">
+              <span class="adv-label" data-i18n="terrain.adv.bendDrop">Where ground falls</span><input type="range" data-table="roadside" data-key="guardrail_bend_drop_m" data-unit=" m"><output></output>
+            </div>
+            <div class="row tight" data-i18n-title="terrain.adv.sea.title" title="Guardrails where the road runs 3 m or more above the sea; parapets there instead when they are placed by terrain too (Place all by terrain in Props), or where they are on the map">
+              <label><input type="checkbox" data-table="roadside" data-key="guardrail_sea"> <span data-i18n="terrain.adv.sea">Above the sea</span></label>
+            </div>
+          </div>
+          <div class="adv-group" data-part="terrain">
+            <div class="adv-head" data-i18n="terrain.adv.rockfaces">Rockfaces</div>
+            <div class="row tight" data-i18n-title="terrain.adv.bareRock.title" title="A steep cut gets boulders instead of a wall where it is bare rock (the LiDAR's) or steeper than this">
+              <span class="adv-label" data-i18n="terrain.adv.bareRock">Bare rock from slope</span><input type="range" data-table="roadside" data-key="rockface_min_slope_deg" data-unit="°"><output></output>
+            </div>
+          </div>
+          <div class="adv-group" data-part="terrain">
+            <div class="adv-head" data-i18n="terrain.adv.verge">Verge</div>
+            <div class="row tight" data-i18n-title="terrain.adv.strip.title" title="Gravel and dirt along the road's edge on the verge, about this wide (Off: none)">
+              <span class="adv-label" data-i18n="terrain.adv.strip">Gravel strip</span><input type="range" data-table="roadside" data-key="edge_strip_m" data-unit=" m" data-zero="Off"><output></output>
+            </div>
+          </div>
+          <div class="row tight adv-foot">
+            <span class="muted small" data-i18n="terrain.adv.foot">Save (Ctrl+S) keeps them. The rules for what is placed apply when Place by terrain places the kind again; what is on the map stays as it is.</span>
+            <button id="terrain-advanced-defaults" data-i18n="terrain.adv.defaults" data-i18n-title="terrain.adv.defaults.title" title="Every advanced setting back to its default, Ground look's textures to its regional style's">Defaults</button>
+          </div>
+        </details>
+        <div data-part="terrain"><div id="terrain-ditch" hidden>
+          <h4 class="terrain-sub" id="terrain-ditch-title">Ditch</h4>
+          <div class="row tight">
+            <label data-i18n-title="terrain.ditch.auto.title" title="Sized by the terrain: deeper and wider where the cut beside it rises higher or the road is steeper"><input type="checkbox" id="terrain-ditch-auto"> <span data-i18n="terrain.ditch.auto">Depth by the terrain</span></label>
+          </div>
+          <div class="row tight" data-i18n-title="terrain.ditch.depth.title" title="Its depth below the road's edge (the deeper, the wider; it fades in and out at its ends)">
+            <span data-i18n="terrain.ditch.depth">Depth</span> <input type="range" id="terrain-ditch-depth" min="5" max="50" step="1"> <span id="terrain-ditch-depth-v"></span>
+          </div>
+          <div class="row tight" data-i18n-title="terrain.ditch.finish.title" title="What it is lined with in the game (the car drives on it as on the verge)">
+            <span data-i18n="terrain.lining">Lining</span> <select id="terrain-ditch-finish"></select>
+          </div>
+        </div></div>
+        <details id="terrain-list-box">
+          <summary><span data-i18n="terrain.placed">Placed</span> <span id="terrain-list-sum" class="muted"></span></summary>
+          <ol id="terrain-list" class="list"></ol>
+        </details>
+        <div data-part="terrain">
+        <h4 class="terrain-sub" data-i18n="terrain.scenery">Trees and buildings (LiDAR)</h4>
+        <div id="scenery-box">
+          <div id="scenery-support" class="small"></div>
+          <div class="row tight">
+            <label title="Trees and buildings found in the stage's classified LiDAR point cloud, by Fetch, placed beside the road by the build (off unless ticked)"><input type="checkbox" id="scenery-enabled"> <span data-i18n="terrain.scenery.enabled">Place trees and buildings</span></label>
+          </div>
+          <div class="row tight">
+            <label data-i18n-title="terrain.scenery.trees.title" title="Trees, as the game's own trees: one per crown found in the point cloud"><input type="checkbox" id="scenery-trees"> <span data-i18n="terrain.scenery.trees">Trees</span></label>
+            <label data-i18n-title="terrain.scenery.buildings.title" title="Buildings found in the point cloud, drawn with the game's own houses (the nearest in size), else as boxes"><input type="checkbox" id="scenery-buildings"> <span data-i18n="terrain.scenery.buildings">Buildings</span></label>
+            <label data-i18n-title="terrain.scenery.cover.title" title="Grass clumps and bushes beside the road (driven through) and stones and a rock texture on bare rock"><input type="checkbox" id="scenery-cover"> <span data-i18n="terrain.scenery.cover">Ground cover</span></label>
+          </div>
+          <label class="field" data-i18n-title="terrain.scenery.distance.title" title="Near trees: within this of the road's edge, trees are solid (the car hits their trunks: the nearest 30,000 of them; any more are drawn without one) and kept clear of the road. Buildings are placed only within it. The nearer, the fewer for the game to draw"><span data-i18n="terrain.scenery.distance">Near trees and buildings out to</span>
+            <select id="scenery-distance"></select>
+          </label>
+          <label class="field" id="scenery-far-row" data-i18n-title="terrain.scenery.far.title" title="Far trees: past the near trees' distance, trees out to this far from the road, drawn without a trunk to hit (the car never gets there): the horizon. Only when the builder places the game's meshes by reference. The farther, the longer the build: the point cloud is read this far"><span data-i18n="terrain.scenery.far">Far trees out to</span>
+            <span class="row tight"><input type="range" id="scenery-far"><output id="scenery-far-out"></output></span>
+          </label>
+          <label class="field" data-i18n-title="terrain.scenery.clearance.title" title="No tree or building nearer the road's edge than this (never under 0.30 m)"><span data-i18n="terrain.scenery.clearance">Clearance from the road (m)</span>
+            <input type="number" id="scenery-clearance" min="0.30" max="5" step="0.05">
+          </label>
+          <label class="field" data-i18n-title="terrain.scenery.palette.title" title="Which of the game's trees, grasses and houses they are drawn with: mediterranean (Monte Carlo, Greece, Spain), temperate (France, Wales, Livigno) or boreal (Sweden); Auto: by the location's country"><span data-i18n="terrain.scenery.palette">Look</span>
+            <select id="scenery-palette"></select>
+          </label>
+          <label class="field" data-i18n-title="terrain.scenery.band.title" title="How far from the road's edge grass is drawn (the open verge, 4 m, always): the nearer, the less for the game to draw"><span data-i18n="terrain.scenery.band">Grass out to</span>
+            <select id="scenery-cover-band"></select>
+          </label>
+          <label class="field" data-i18n-title="terrain.scenery.density.title" title="How many grass clumps where grass was found (at most 9000 per stage, the nearest the road)"><span data-i18n="terrain.scenery.density">Grass density</span>
+            <select id="scenery-grass-density"></select>
+          </label>
+          <div id="scenery-data" class="small" hidden>
+            <div id="scenery-data-mod" class="muted"></div>
+          </div>
+          <div class="row tight" id="scenery-show-row" hidden>
+            <span id="scenery-stats" class="muted small"></span>
+          </div>
+          <p class="muted small" data-i18n="terrain.scenery.save">Save (Ctrl+S) keeps the changes; Build (6) places them.</p>
+        </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="notes-box" hidden>
+      <h3 id="notes-title">Pacenotes</h3>
+      <div id="notes-meta"></div>
+      <div id="notes-based" class="muted"></div>
+      <div id="notes-versions" hidden>
+        <div class="muted small" data-i18n="pacenotes.versions" data-i18n-title="pacenotes.versions.title" title="The stage's versions of its calls: the one chosen is shown, driven and, once saved, built">Versions</div>
+        <ul id="notes-versions-list"></ul>
+        <div class="row tight">
+          <button type="button" id="notes-version-auto" data-i18n="pacenotes.versions.add.auto" data-i18n-title="pacenotes.versions.add.auto.title" title="A new version with every call as the app finds it on the road; the others stay">+ Generate new</button>
+          <button type="button" id="notes-version-copy" data-i18n="pacenotes.versions.add.copy" data-i18n-title="pacenotes.versions.add.copy.title" title="A new version that starts as the one in use">+ Copy this one</button>
+        </div>
+      </div>
+      <label class="small" data-i18n-title="pacenotes.spell.title" title="The calls in words, as the co-driver says them. Off: the pacenote notation (→ into, + and, ⁺ ⁻ plus / minus, ! caution, ᴸᵍ long, &gt; tightens, &lt; opens, @ places, / over); the wiki's Pacenotes page explains it"><input type="checkbox" id="notes-spell"> <span data-i18n="pacenotes.spell">Spell out the calls (for newcomers)</span></label>
+      <ol id="notes-list" class="list notes"></ol>
+    </section>
+    <section id="build-box" hidden>
+      <h3 id="build-title">Build</h3>
+      <div id="build-meta"></div>
+      <div id="build-progress" hidden><div class="bar"><span id="build-bar"></span></div><span id="build-progress-text" class="muted"></span></div>
+      <div id="build-errors"></div>
+      <h4 data-i18n="build.head.steps">Steps</h4>
+      <ol id="build-steps" class="list steps"></ol>
+      <h4>Stage IR</h4>
+      <div id="build-ir"></div>
+      <h4 data-i18n="build.head.measured">Measured</h4>
+      <div id="build-result"></div>
+      <h4 data-i18n="build.head.line">Line</h4>
+      <div id="build-checks"></div>
+      <h4 data-i18n="build.head.start">Start</h4>
+      <div id="build-start"></div>
+      <h4 data-i18n="build.head.roadside">Beside the road</h4>
+      <div id="build-roadside"></div>
+    </section>
+
+  </aside>
+  <div id="splitter" title="Drag to resize" data-i18n-title="map.splitter.title"></div>
+  <div id="map-wrap">
+    <div id="map"></div>
+    <div id="download-notice" hidden></div>
+    <div id="step-pane" hidden>
+      <div class="step-card" data-step="5" hidden>
+        <h2 data-i18n="menu.heading">5 · Menu</h2>
+        <p data-i18n="menu.intro">What the game's menus show: the location's logo and tile, each stage's artwork, descriptions and the credits.</p>
+        <p class="muted" data-i18n="menu.later">Coming later.</p>
+      </div>
+      <div class="step-card wide" data-step="7" hidden>
+        <h2 data-i18n="install.heading">7 · Install</h2>
+        <p data-i18n-html="install.intro">Builds each stage's ACR mod from its Stage IR (6 · Build) with the bundled builder, and installs it in the game's <code>~mods</code> folder as <code>zz_acrmg_*</code> files, next to the other stage mods. A stage takes a few minutes; the game must be closed. For offline play only.</p>
+        <div id="inst-progress" hidden><div class="bar"><span id="inst-bar"></span></div><span id="inst-progress-text" class="muted"></span></div>
+        <div id="inst-error" class="error" hidden></div>
+        <div id="inst-lost" class="inst-lost" hidden></div>
+        <div id="inst-no-file" class="muted" data-i18n="install.noFile">Open a project to install its stages.</div>
+        <div id="inst-location" class="inst-location" hidden></div>
+        <table id="inst-stages" class="inst-table" hidden>
+          <thead><tr><th data-i18n="install.col.stage">Stage</th><th data-i18n="install.col.length">Length</th><th data-i18n="install.col.surface">Surface</th><th data-i18n="install.col.roadLook">Road look</th><th data-i18n="install.col.inGameAs">In the game as</th><th data-i18n="install.col.state">State</th><th data-i18n="install.col.sky">Sky</th><th title="The game region the stage's weather comes from (Location panel, 1 · Route); its figures on hover" data-i18n-title="install.col.weather.title" data-i18n="install.col.weather">Weather</th><th data-i18n="install.col.installed">Installed</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div id="inst-spec" class="inst-spec" hidden>
+          <div class="toml-head"><span id="inst-spec-name"></span></div>
+          <pre id="inst-spec-text"></pre>
+        </div>
+        <details id="inst-reqs-box" class="inst-reqs-box">
+        <summary><b data-i18n="install.reqs.heading">What the builder needs</b> <span id="inst-reqs-sum" class="muted"></span></summary>
+        <ul id="inst-reqs" class="inst-reqs"></ul>
+        <p class="muted small"><span data-i18n="install.reqs.folders">The game's folder and the builder's work folder (on the game's drive):</span> <a href="#" id="inst-settings" data-i18n="bar.settings">Settings</a>.
+        <span data-i18n-html="install.reqs.builder">The builder: <code>builder/</code> (ACR Extra Stages by cherrymcgerry, MIT OR Apache-2.0); by hand: README, "Building into ACR".</span></p>
+        </details>
+      </div>
+    </div>
+    <div id="legend" hidden></div>
+    <div id="route-views" class="view-switch" title="The stage's LiDAR pictures under the route, once fetched (also in the layers menu)" data-i18n-title="map.routeViews.title">
+      <button data-lidar="" class="on" title="The background map only" data-i18n-title="map.rv.map.title" data-i18n="map.view.map">Map</button>
+      <button data-lidar="terrain" title="The LiDAR terrain along the route, shaded" data-i18n="map.view.terrain">Terrain</button>
+      <button data-lidar="canopy" title="Vegetation along the route: canopy height" data-i18n="map.view.canopy">Canopy</button>
+      <button data-lidar="cover" title="What the ground beside the road is: fields, meadows, forest, yards, wetland" data-i18n="map.view.cover">Land cover</button>
+      <button data-lidar="ir" title="The Stage IR the last build made, on the map: road edges, gates, timing">Stage IR</button>
+      <button data-lidar="surface" title="The road surface found from the point cloud" data-i18n="map.view.surface">Surface</button>
+      <button data-lidar="pointcloud" title="The point cloud's ground intensity: asphalt dark, gravel and grass light" data-i18n="map.view.pointcloud">Point cloud</button>
+      <button data-lidar="3d" title="The Stage IR's terrain in 3D with the aerial imagery">3D</button>
+    </div>
+    <div id="mode-banner" hidden></div>
+    <div id="view-switch" hidden>
+      <button data-show="centreline" class="on" title="The map (the background picked in the layers box: map, aerial, infrared) with the road: the stage's line coloured by surface, and its edges at the LiDAR width" data-i18n-title="map.vs.centreline.title" data-i18n="map.view.map">Map</button>
+      <button data-show="terrain" title="The LiDAR terrain along the route, shaded: trees and buildings are removed, so road cuts, banks and ditches show, also under trees" data-i18n-title="map.vs.terrain.title" data-i18n="map.view.terrain">Terrain</button>
+      <button data-show="canopy" title="Vegetation along the route: the LiDAR canopy height (trees and shrubs above the ground), green by height; the stretches the build treats as road under trees" data-i18n-title="map.vs.canopy.title" data-i18n="map.view.canopy">Canopy</button>
+      <button data-show="ir" title="The Stage IR the build made (what the builder makes the game mod from), on the map: road edges, gates, timing, calls" data-i18n-title="map.vs.ir.title">Stage IR</button>
+      <button data-show="surface" title="The road surface as an area, grown from the OSM lines over the point cloud (orange), on the point cloud: junction corners and widenings included" data-i18n-title="map.vs.surface.title" data-i18n="map.view.surface">Surface</button>
+      <button data-show="pointcloud" title="The LiDAR point cloud's ground intensity along the open road: asphalt shows dark, grass and gravel light" data-i18n-title="map.vs.pointcloud.title" data-i18n="map.view.pointcloud">Point cloud</button>
+      <button data-show="3d" title="The Stage IR's terrain in 3D with the aerial imagery: orbit or drive along" data-i18n-title="map.vs.3d.title">3D</button>
+    </div>
+    <div id="terrain-views" hidden data-i18n-title="terrain.views.title" title="What the map shows under the roadside (Terrain)">
+      <button data-tview="" data-i18n="terrain.view.map" data-i18n-title="terrain.view.map.title" class="on" title="The map (the background picked in the layers box) with the guardrails, ditches and walls beside the road">Map</button>
+      <button data-tview="terrain" data-i18n="terrain.view.terrain" data-i18n-title="terrain.view.terrain.title" title="The LiDAR terrain along the route, shaded: cuts, banks and drops show, also under trees: where guardrails, ditches and walls belong">Terrain</button>
+      <button data-tview="canopy" data-i18n="terrain.view.canopy" data-i18n-title="terrain.view.canopy.title" title="Vegetation along the route: the LiDAR canopy height (trees and shrubs above the ground), green by height: where the scenery's trees come from">Canopy</button>
+      <button data-tview="cover" data-i18n="terrain.view.cover" data-i18n-title="terrain.view.cover.title" title="What the ground beside the road is, from the country's topographic map: fields (green or straw, by the aerial photo), meadows, forest, scrub, yards, wetland">Land cover</button>
+      <button data-tview="ir" data-i18n="terrain.view.ir" data-i18n-title="terrain.view.ir.title" title="The Stage IR the last build made, on the map: road edges, gates, timing. Build (6) again to see a change">Stage IR</button>
+      <button data-tview="surface" data-i18n="terrain.view.surface" data-i18n-title="terrain.view.surface.title" title="The road surface found from the point cloud: to check the surface stretches against">Surface</button>
+      <button data-tview="pointcloud" data-i18n="terrain.view.pointcloud" data-i18n-title="terrain.view.pointcloud.title" title="The point cloud's ground intensity: asphalt dark, gravel and grass light: to check the surface stretches against">Point cloud</button>
+      <button data-tview="3d" data-i18n="terrain.view.3d" data-i18n-title="terrain.view.3d.title" title="The last build in 3D: the ground as built, ditches included (guardrails and walls are not drawn in 3D yet). Build (6) again to see a change">3D</button>
+    </div>
+    <div id="view-note" hidden></div>
+    <div id="notes-switch" hidden>
+      <button data-nshow="map" class="on" data-i18n="pacenotes.mode.map" data-i18n-title="pacenotes.mode.map.title" title="The calls on the map: click to change them">Map</button>
+      <button data-nshow="3d" data-i18n="pacenotes.mode.3d" data-i18n-title="pacenotes.mode.3d.title" title="The stage in 3D from above, with every call on the road: drag to turn, right-drag to move, wheel to zoom, double-click to centre. Space: play / pause, the view goes along with the car">3D</button>
+      <button data-nshow="drive" data-i18n="pacenotes.mode.drive" data-i18n-title="pacenotes.mode.drive.title" title="Drive the stage in 3D with the calls ahead (visual pacenotes); C changes the call there (Recce). Space: play / pause, ← →: 50 m back / on">Drive</button>
+    </div>
+    <div id="np-cards" hidden></div>
+    <div id="notes-mapplay" hidden>
+      <button id="np-play" class="icon" data-i18n-title="pacenotes.play.title" title="Play the calls on the map (Space): the car follows the road at the speed of its bends"></button>
+      <button id="np-voice" class="icon toggle" data-i18n-title="pacenotes.voice.title" title="The co-driver reads the calls (the same voice as in Drive)"></button>
+      <select id="np-voice-pick" data-i18n-title="pacenotes.voicePick.title" title="The co-driver's voice (the same list as in Drive)" hidden></select>
+      <span id="np-km">0.00 km</span>
+    </div>
+    <div id="view3d" hidden>
+      <div id="v3-hud">
+        <button id="v3-mode-orbit" class="on" title="Mouse: left drag turns around the spot under it, right drag moves, the wheel zooms toward the cursor; double-click centres on a spot. Drive plays the stage" data-i18n-title="map.v3.orbit.title" data-i18n="map.v3.orbit">Orbit</button>
+        <button id="v3-mode-drive" title="Ride along the centre line at eye height (Space: play / pause)" data-i18n-title="map.v3.drive.title" data-i18n="map.v3.drive">Drive</button>
+        <span id="v3-status"></span>
+      </div>
+      <div id="v3-note" data-i18n="map.v3.older" hidden>This is the last build: what you changed since shows here once the stage is built again (Build).</div>
+      <!-- the 3D view's layers: a column at the bottom right, as the map's legend (#278); their words are the map's boxes' (boxes.js label3d) -->
+      <div id="v3-layers">
+        <label id="v3-scenery" class="v3-check" title="The trees and buildings the Stage IR places, as simple shapes at their measured height: a conifer a cone, a broadleaf a round crown, a building a box" data-i18n-title="map.v3.scenery.title"><input type="checkbox" checked> <span>trees, buildings</span></label>
+        <label id="v3-edges" class="v3-check" title="The road's edges as the Stage IR has them (those drawn by hand, W in Route, once built)" data-i18n-title="map.v3.edges.title"><input type="checkbox" checked> <span data-i18n="map.v3.edges">road edges</span></label>
+        <label id="v3-roadside" class="v3-check" title="What stands beside the road as the Stage IR places it: guardrails, parapets, walls, rockfaces, fences and barriers (simple stand-ins: the game draws its own meshes)" data-i18n-title="map.v3.roadside.title"><input type="checkbox" checked> <span>roadside</span></label>
+        <label id="v3-rally" class="v3-check" title="The rally day's items the Stage IR places: signs, tape, barriers, vehicles, marshals, spectators (simple stand-ins)" data-i18n-title="map.v3.rally.title" hidden><input type="checkbox" checked> <span>rally items</span></label>
+        <div id="v3-legend"><span style="background:#ffd400"></span><b data-i18n="map.v3.legend.centreLine">centre line</b> <span style="background:#fff"></span><b data-i18n="map.v3.legend.gates">gates</b> <span style="background:#2e9d47"></span><b data-i18n="map.v3.legend.start">start</b> <span style="background:#e08a00"></span><b data-i18n="map.v3.legend.splits">splits</b> <span style="background:#d93025"></span><b data-i18n="map.v3.legend.finish">finish</b> <span style="background:#ff2fb4"></span><b data-i18n="map.v3.legend.steep">steep (&gt; 20 %)</b></div>
+      </div>
+      <div id="v3-bar" hidden>
+        <button id="v3-start" class="icon" title="Back to the start line" data-i18n-title="map.v3.start.title"></button>
+        <button id="v3-play" class="icon big"></button>
+        <input id="v3-pos" type="range" min="0" max="1000" value="0" title="Where along the stage (← →: 50 m)" data-i18n-title="map.v3.pos.title">
+        <span id="v3-km">0.00 km</span>
+        <span class="v3-sep"></span>
+        <select id="v3-speed" title="Speed: auto slows for the bends as a driver would" data-i18n-title="map.v3.speed.title"><option value="auto" selected data-i18n="map.v3.speed.auto">auto</option><option value="30">30 km/h</option><option value="60">60 km/h</option><option value="100">100 km/h</option><option value="150">150 km/h</option></select>
+        <button id="v3-countdown" class="icon toggle"></button>
+        <button id="v3-voice" class="icon toggle"></button>
+        <button id="v3-mm" class="icon toggle"></button>
+        <select id="v3-voice-pick" title="The co-driver's voice (Windows voices; more in Settings, Time &amp; language, Speech)" hidden data-i18n-title="map.v3.voicePick.title"></select>
+        <button id="v3-recce" class="icon" title="Recce: change the call here, or add one (C); a click on a corner's label changes that one" hidden data-i18n-title="map.v3.recce.title"></button>
+      </div>
+      <div id="v3-notes" hidden></div>
+      <div id="v3-count" hidden></div>
+      <div id="v3-minimap" hidden></div>
+      <div id="v3-recce-box" hidden></div>
+    </div>
+    <div id="notes-timeline" hidden data-i18n-title="pacenotes.timeline.title" title="The stage from start to finish: its height and its calls. Move over it to see the place, click to go there"></div>
+    <div id="profile" hidden title="Elevation along the stage: move over it to see the place on the map, click to go there" data-i18n-title="map.profile.title"></div>
+    <div id="toml-panel" hidden>
+      <div class="toml-head"><span id="toml-name"></span><button id="close-toml" data-i18n="common.close">Close</button></div>
+      <pre id="toml"></pre>
+    </div>
+  </div>
+</main>
+<dialog id="about-dialog">
+  <div class="about">
+    <div class="about-head">
+      <img src="icon.svg" alt="" class="about-icon">
+      <div>
+        <h2 id="about-title">ACR Map Generator</h2>
+        <p id="about-summary" class="muted"></p>
+      </div>
+    </div>
+    <dl>
+      <dt data-i18n="about.madeBy">Made by</dt><dd id="about-author"></dd>
+      <dt data-i18n="about.source">Source</dt><dd><a href="#" class="ext" id="about-repo"></a></dd>
+      <dt data-i18n="about.support">Support</dt><dd><a href="#" class="ext" id="about-kofi">Ko-fi</a> · <a href="#" class="ext" id="about-sponsors">GitHub Sponsors</a></dd>
+      <dt data-i18n="about.licence">Licence</dt><dd><span data-i18n="about.code">Code:</span> <span id="about-license">MIT OR Apache-2.0</span>. <span data-i18n="about.stages">Stage definitions: CC BY-SA 4.0.</span></dd>
+      <dt data-i18n="about.data">Data</dt><dd data-i18n="about.dataText">Roads © OpenStreetMap contributors (ODbL 1.0). Terrain and aerial imagery © IGN (Etalab Licence Ouverte 2.0). Stages you build carry these attributions.</dd>
+      <dt data-i18n="about.uses">Uses</dt><dd><span data-i18n="about.usesText">Leaflet (BSD-2-Clause), pywebview (BSD-3-Clause) and the Python packages listed in</span> <a href="#" class="ext" id="about-notices">THIRD_PARTY_NOTICES</a>.</dd>
+    </dl>
+    <p class="muted small" data-i18n="about.trademark">Assetto Corsa Rally is a trademark of its owners. This tool is not affiliated with them; mods are for offline play, at your own risk.</p>
+    <div class="actions"><button id="about-close" class="primary" data-i18n="common.close">Close</button></div>
+  </div>
+</dialog>
+<dialog id="update-dialog">
+  <div class="about">
+    <h2 id="update-title"></h2>
+    <p id="update-summary" class="muted"></p>
+    <div id="update-notes" class="update-notes"></div>
+    <p class="muted small" data-i18n="update.help">Download the installer from the release page and run it: it installs over this version, and your projects and settings stay. Settings can turn this check off.</p>
+    <div class="actions"><button id="update-close" data-i18n="update.later">Later</button><button id="update-open" class="primary" data-i18n="update.open">Open the release page</button></div>
+  </div>
+</dialog>
+<dialog id="new-project-dialog" class="small-dialog">
+  <form method="dialog">
+    <h2 id="np-title">New project</h2>
+    <p id="np-from" class="small" hidden></p>
+    <p class="muted small" data-i18n="map.np.help">One project is one location: the menu entry its stages are listed under. It is made in the projects folder (Settings).</p>
+    <p class="small"><button type="button" id="np-file" title="A route file (KML, KMZ, GPX or GeoJSON): its lines become the stages. The file itself is left as it is: the project keeps its own copy" data-i18n-title="map.np.file.title" data-i18n="map.np.file">From a route file…</button> <span class="muted" data-i18n="map.np.orEmpty">or an empty one, to draw its stages</span></p>
+    <label><span data-i18n="map.np.name">Name</span> <input id="np-name" required placeholder="e.g. Ardèche" data-i18n-placeholder="map.np.name.placeholder" autocomplete="off"></label>
+    <label><span data-i18n="map.np.country">Country</span> <span class="country-pick"><input id="np-country-q" autocomplete="off" spellcheck="false" placeholder="Type its name or code" title="Type the country's name (or its ISO code, e.g. FR) and pick it from the list" data-i18n-placeholder="map.np.country.placeholder" data-i18n-title="map.np.country.title"><span id="np-country-tag" class="country-tag"></span><ul id="np-country-list" class="pick-list" hidden></ul></span></label>
+    <input type="hidden" id="np-country" value="FR">
+    <p id="np-folder" class="muted small"></p>
+    <p id="np-error" class="error small" hidden></p>
+    <div class="actions"><button value="cancel" formnovalidate data-i18n="map.cancel">Cancel</button><button id="np-make" value="make" class="primary" data-i18n="map.np.make">Make</button></div>
+  </form>
+</dialog>
+<dialog id="settings-dialog" class="small-dialog">
+  <form method="dialog">
+    <div class="st-head">
+      <h2 data-i18n="settings.heading">Settings</h2>
+      <label for="st-language" data-i18n="settings.language">Language</label>
+      <select id="st-language" title="The app's menus, buttons and messages, at once; the co-driver's calls and the log stay in English (the game's co-driver speaks English, and the log goes into issues as it is)." data-i18n-title="settings.language.help"></select>
+      <label for="st-theme" data-i18n="settings.theme">Theme</label>
+      <select id="st-theme"><option value="system" data-i18n="settings.theme.system">As the system</option><option value="light" data-i18n="settings.theme.light">Light</option><option value="dark" data-i18n="settings.theme.dark">Dark</option></select>
+    </div>
+    <div class="st-body">
+    <div class="st-cols">
+    <section>
+    <h3 data-i18n="settings.app">The app</h3>
+    <label data-i18n="settings.workFolder">Work folder</label>
+    <p><code id="st-work-dir"></code></p>
+    <p class="muted small" data-i18n-html="settings.workFolder.help">Projects are kept in its <b>Projects</b> folder: new projects go there, and the projects in it are listed. Changing the work folder moves or copies the projects into the new one's Projects folder (you choose).</p>
+    <p id="st-warning" class="warning small" hidden></p>
+    <div class="actions"><button type="button" id="st-default" data-i18n="settings.default">Default</button><button type="button" id="st-change" data-i18n="settings.change">Change…</button></div>
+    <label>Assetto Corsa Rally</label>
+    <p><code id="st-acr-dir"></code></p>
+    <p class="muted small" data-i18n-html="settings.game.help">The game's folder (the one with <b>acr</b> in it): 7 · Install puts the stages in its mods folder, and the co-driver's voice is read from it. Default: found in the Steam libraries.</p>
+    <div class="actions"><button type="button" id="st-acr-default" title="Find it in the Steam libraries again" data-i18n-title="settings.game.default.title" data-i18n="settings.default">Default</button><button type="button" id="st-acr-change" data-i18n="settings.change">Change…</button></div>
+    <label data-i18n="settings.builderFolder">Builder work folder</label>
+    <p><code id="st-builder-work"></code></p>
+    <p class="muted small" data-i18n-html="settings.builderFolder.help">Where the builder keeps its tools, the game's mappings and the stages it builds (several GB). 7 · Install needs one: choose it <b>on the game's drive</b> (the builder hard-links the game's files), outside the app's folder. Changing it leaves the old one as it is.</p>
+    <p id="st-builder-warning" class="warning small" hidden></p>
+    <p id="st-install-error" class="error small" hidden></p>
+    <div class="actions"><button type="button" id="st-builder-change" data-i18n="settings.change">Change…</button></div>
+    <label data-i18n="settings.updates">Updates</label>
+    <label><input type="checkbox" id="st-check-updates"> <span data-i18n="settings.updates.check">Check for a new version when the app starts</span></label>
+    <p class="muted small" data-i18n="settings.updates.help">The app asks GitHub for the latest release and shows a link to it at the top when it is newer. Nothing is downloaded or installed, and nothing about you or your projects is sent.</p>
+    </section>
+    <section>
+    <h3 data-i18n="settings.project">This project</h3>
+    <label data-i18n="settings.lidar">LiDAR download</label>
+    <p id="st-lidar" class="small"></p>
+    <p class="muted small" data-i18n="settings.lidar.help">The classified point cloud, downloaded for the trees, buildings and the road's surface (shared by the project's stages; often hundreds of MB). What was found in it stays, so the stages still build without it; it is downloaded again only when they must be found again (other choices for them, or a new line).</p>
+    <div class="actions"><button type="button" id="st-lidar-delete" data-i18n="settings.lidar.delete">Delete it</button></div>
+    <label data-i18n="settings.export">Export</label>
+    <p class="muted small" data-i18n="settings.export.help">The project as saved, as one zip to send to someone (a bug report, a stage to build on another computer): its project file and its stages' files, without what Fetch and Build get again (_cache, each stage's build and stage_ir). Unzipped into the projects folder, it opens as it was.</p>
+    <p id="st-pack-result" class="small" hidden></p>
+    <div class="actions"><button type="button" id="st-pack" disabled data-i18n="settings.export.button">Export this project…</button></div>
+    </section>
+    </div>
+    <div class="actions"><button value="close" class="primary" data-i18n="common.close">Close</button></div>
+    </div>
+  </form>
+</dialog>
+<dialog id="move-dialog" class="small-dialog">
+  <form method="dialog">
+    <h2 data-i18n="map.mv.heading">The projects go with it</h2>
+    <p id="mv-what"></p>
+    <p class="muted small" data-i18n="map.mv.help">Move: they are taken out of the old folder. Copy: the old folder keeps them as they are (not listed any more). Builds and Stage IRs go too.</p>
+    <div class="actions"><button value="cancel" data-i18n="map.cancel">Cancel</button><button value="copy" data-i18n="map.mv.copy">Copy</button><button value="move" class="primary" data-i18n="map.mv.move">Move</button></div>
+  </form>
+</dialog>
+<dialog id="old-projects-dialog" class="small-dialog">
+  <form method="dialog">
+    <h2 data-i18n="map.op.heading">Projects now go in a Projects folder</h2>
+    <p id="op-what"></p>
+    <p class="muted small" data-i18n="map.op.help">The work folder (Settings) keeps the projects in its Projects folder, next to data that all projects share. Leave: they stay where they are and are still listed; not asked again.</p>
+    <div class="actions"><button value="leave" data-i18n="map.op.leave">Leave them</button><button value="move" class="primary" data-i18n="map.mv.move">Move</button></div>
+  </form>
+</dialog>
+<section id="log-panel" hidden>
+  <div id="log-resize" title="Drag to resize the log" data-i18n-title="map.log.resize.title"></div>
+  <div class="log-head">
+    <b data-i18n="bar.log">Log</b>
+    <span>
+      <button id="log-copy" type="button" title="Copy the whole log, to paste in an issue or a message" data-i18n-title="map.log.copy.title" data-i18n="map.log.copy">Copy</button>
+      <button id="log-close" type="button" title="Hide the log (Ctrl+`)" data-i18n-title="map.log.close.title">×</button>
+    </span>
+  </div>
+  <pre id="log"></pre>
+</section>
+<footer id="statusbar">
+  <span id="spinner" title="working…" hidden data-i18n-title="map.status.working"></span>
+  <span id="status"></span>
+  <span id="status-detail"></span>
+</footer>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="vendor/i18next/i18next.min.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script src="helpers.js"></script>
+<script src="map_tools.js"></script>
+<script src="rally_kinds.js"></script>
+<script src="view.js"></script>
+<script src="project.js"></script>
+<script src="fetch.js"></script>
+<script src="stage.js"></script>
+<script src="sideroads.js"></script>
+<script src="marks.js"></script>
+<script src="points.js"></script>
+<script src="line.js"></script>
+<script src="steps.js"></script>
+<script src="wiring.js"></script>
+<script src="edges.js"></script>
+<script src="build.js"></script>
+<script src="install.js"></script>
+<script src="weather.js"></script>
+<script src="notes.js"></script>
+<script src="terrain.js"></script>
+<script src="native_ground.js"></script>
+<script src="rally.js"></script>
+<script src="rally_groups.js"></script>
+<script src="planting.js"></script>
+<script src="boxes.js"></script>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }</script>
+<script type="module" src="viewer3d.js"></script>
+</body>
+</html>

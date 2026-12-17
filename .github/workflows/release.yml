@@ -1,0 +1,81 @@
+name: Release
+
+# The Windows package: when a release is published (a pre-release too), the app is built with PyInstaller
+# (packaging/acrmg.spec) and tried, and its installer (NSIS, packaging/acrmg.nsi) is attached to the release. Run by
+# hand (workflow_dispatch), the installer is kept as the run's artifact instead.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write  # gh release upload
+
+jobs:
+  windows:
+    name: Windows package
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name || github.ref }}
+
+      - name: Install uv
+        run: pipx install uv
+
+      - name: The tag is the version in pyproject.toml
+        if: github.event_name == 'release'
+        shell: bash
+        run: |
+          v=$(uv run --no-project python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          [ "${GITHUB_REF_NAME#v}" = "$v" ] || { echo "tag $GITHUB_REF_NAME, pyproject.toml $v"; exit 1; }
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+
+      - name: Version (run by hand)
+        if: github.event_name != 'release'
+        shell: bash
+        run: echo "VERSION=$(git describe --tags --always)" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: uv run --extra gui --with pyinstaller pyinstaller --noconfirm packaging/acrmg.spec
+
+      - name: Licences next to the programs
+        shell: bash
+        run: |
+          cp LICENSE-MIT LICENSE-APACHE THIRD_PARTY_NOTICES.md TERMS.md README.md dist/ACRMapGenerator/
+          packaging/licence.sh "$VERSION" dist/ACRMapGenerator/LICENSE.txt
+
+      - name: Try the package (the command line on the example; no download)
+        shell: bash
+        run: |
+          cd dist/ACRMapGenerator
+          export ACRMG_HOME="$RUNNER_TEMP/acrmg-home"
+          uv run --no-project python -m zipfile -e _internal/examples/la_fauge.zip "$RUNNER_TEMP/example"
+          ./acr-map-generator.exe validate "$RUNNER_TEMP/example/la_fauge/ss1/ss1.toml"
+          ./acr-map-generator.exe status "$RUNNER_TEMP/example/la_fauge/ss1/ss1.toml"
+          ./acr-map-generator.exe sources > /dev/null
+
+      - name: Installer (NSIS)
+        shell: pwsh
+        run: |
+          $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (-not (Test-Path $nsis)) { choco install nsis -y --no-progress; if ($LASTEXITCODE) { exit 1 } }
+          $setup = "ACRMapGenerator-$env:VERSION-windows-x64-setup.exe"
+          $num = if ($env:VERSION -match '^\d+\.\d+\.\d+$') { "$env:VERSION.0" } else { "0.0.0.0" }  # setup.exe's file version
+          & $nsis -V2 "-DVERSION=$env:VERSION" "-DNUMVER=$num" "-DDIST=$pwd\dist\ACRMapGenerator" "-DOUT=$pwd\$setup" packaging\acrmg.nsi
+          if ($LASTEXITCODE) { exit 1 }
+          "SETUP=$setup" >> $env:GITHUB_ENV
+
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "${{ env.SETUP }}" --clobber
+
+      - name: Keep as the run's artifact
+        if: github.event_name != 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ACRMapGenerator-${{ env.VERSION }}-windows-x64-setup
+          path: ${{ env.SETUP }}

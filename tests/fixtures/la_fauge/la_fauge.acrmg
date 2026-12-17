@@ -1,0 +1,22 @@
+# An ACR Map Generator project: one location (ACR DT_TracksLocations), the menu entry its stages are listed
+# under. Each folder <stage>/ with a <stage>.toml is one of its stages; logo.png and tile.png here are its
+# menu images (docs/menu-images.md).
+
+schema = "acrmg/project"
+version = 1
+app_version = "0.3.0"  # the app that saved the project last
+
+[location]
+id = "la_fauge"  # lowercase id, e.g. "lozere"
+name = "La Fauge"  # menu name, e.g. "Lozère"
+country = "FR"  # ISO 3166-1 alpha-2, e.g. "FR"
+# surface = "Gravel"  # menu category: Gravel, Tarmac or Snow (default: the longer one along each stage)
+
+# Who made the location's routes (the route file's author): a name or nickname, an email and a website.
+[author]
+name = "Yi donghoon"
+email = "icq4ever@gmail.com"
+url = "https://studio42.kr"
+
+[project]
+licence = "CC BY-SA 4.0"  # of the stage design: shown in each stage's CREDITS.md

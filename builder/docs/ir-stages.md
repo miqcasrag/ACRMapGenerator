@@ -1,0 +1,215 @@
+# IR stages: building stages from non-DR2 Stage IRs
+
+How to turn a Stage IR v2 folder made by another producer (e.g. ACRMapGenerator, built from open elevation and map
+data) into an ACR stage with its own menu entry, without any DR2 data. The IR contract (which `stage.json` keys are
+read) is in docs/stage-ir.md, "IRs from other producers". Living next to other stage mods is in docs/other-mods.md.
+
+The DR2 path (`config/stages.toml`, `scripts/gen-stage-specs.ps1`, the launcher) is unchanged by any of this.
+
+## One-time setup
+
+- .NET 10 SDK, PowerShell 7, Rust (rustup) and git, as in CONTRIBUTING.md.
+- The work folder must be **on the game's drive**: the vanilla view is built from hard links to the game's paks. It is
+  `work\` in the checkout unless `$env:ACRXS_WORK` points elsewhere (e.g. `E:\acr_work` when the checkout is on C:).
+  Every path below written as `work\...` is under that folder.
+- retoc and the mappings tool into `work\bin\bin`:
+
+  ```powershell
+  cargo install --git https://github.com/trumank/retoc retoc_cli --root work\bin
+  cargo install --path tools\acr-mappings --root work\bin --locked
+  ```
+
+- The usmap for the installed game build (starts ACR, reads it, closes it; read-only):
+
+  ```powershell
+  work\bin\bin\acr-mappings.exe dump --game "<ACR dir>" --allow-build-mismatch
+  work\bin\bin\acr-mappings.exe validate --game "<ACR dir>" --tool work\bin\acr-additive\acr-additive.exe
+  ```
+
+  `--allow-build-mismatch` is for a game build newer than the one in `tools\acr-mappings\signatures.toml`
+  (`verified_build`); `validate` then tells whether the file is good. ACRMG's app runs both the same way.
+  It writes `work\mappings\<build>.usmap`. Point `ACR_USMAP` at it for `mods\additive\build.ps1`.
+- `mods\stage\build.ps1 -ExtractOnly` once (texture templates in `work\acr\legacy-vanilla`).
+
+Environment for the commands below:
+
+```powershell
+$env:ACR_GAME_DIR = '<ACR dir>'
+$env:ACR_USMAP    = "$PWD\work\mappings\<build>.usmap"
+# optional: own file prefix and package root, so nothing collides with ACR Extra Stages' zz_acrxs_* / /Game/AcrXs
+$env:ACRXS_PREFIX       = 'zz_acrmg'
+$env:ACRXS_CONTENT_ROOT = 'AcrMg'
+```
+
+## 1. Spec from the IR
+
+```powershell
+pwsh -File scripts\gen-ir-spec.ps1 -Ir <IR folder> -Id AmgMurNoc01
+```
+
+Writes `work\acr\specs-ir\<id>.json`. `-Id` is the stage's row and package name (letters and digits). Everything else
+comes from `stage.json` and can be overridden:
+
+| option | default |
+|---|---|
+| `-ContentRoot` | `$env:ACRXS_CONTENT_ROOT`, else `AcrXs`: packages under `/Game/<ContentRoot>/Stages/<Id>/` |
+| `-LocationName`, `-LocationRow` | `location.name` up to the first comma; the row is its PascalCase |
+| `-Country` | from `location.country` (ISO code or English name) -> a vanilla `DT_Countries` row |
+| `-Surface` | longest `surface_segments[].surface` -> Gravel / Tarmac / Snow |
+| `-Template` | the vanilla location of that surface: Wales / Alsace / Livigno (its tile and info-box data) |
+| `-Description` | "<location.name>. Built from <sources.attribution>." |
+| `-Tile`, `-Logo` | a vanilla tile / logo row; default: the template's tile and a generated "RALLY <location>" plate |
+| `-LogoColors` | plate colours, `"<plate>,<stripe>,..."` |
+| `-SkySection` | a `config/sky.toml` section; default: the sun of the stage's own place, from `coordinates.start_geo` (spec `Sky`: a local summer afternoon; none in the IR: the host sky as shipped) |
+| `-SkyTimeZone` | that sun's UTC offset in force there on its date (ACRMG passes the legal one); default: the longitude's hour |
+| `-VisualStyle` | a `[textured.<style>]` of `config/visuals.toml` for the road look; default: `gravel_fine` (Loutraki's gravel road) for a gravel stage that is mostly `GravelFine`, the Greek stages' gravel, else by the surface (Tarmac: Monte Carlo's asphalt, Gravel: Hafren's gravel) |
+| `-GroundOffset` | metres added to the computed placement height |
+| `-ServicePark` | the service park beside the start of the road: `WalesServicePark`, `AlsaceServicePark`, `GreeceServicePark`, `MonteCarloServicePark`, `SwedenServicePark`, or `none`; default: the park of the road look's location (`tarmac_montecarlo` Monte Carlo, `tarmac_alsace*` Alsace, `tarmac_greece` / `gravel_fine` / `gravel_elatia` Greece, `gravel_hard` Wales, `snow_*` Sweden), else of the surface (Tarmac Monte Carlo, Gravel Wales, Snow Sweden) |
+| `-Marshals` | prototype: Hafren's marshals at the start and the stop zone, moved to this road (spec `Marshals`; ACRMG passes it for a stage with `[rally] marshals`, 3 · Props); default: none |
+| `-NoMenuImages` | keep the template's track map / route map / height profile |
+
+Stages of the same location share its row: give them the same location name (or `-LocationRow`).
+
+## 2. Build
+
+```powershell
+pwsh -File mods\additive\build.ps1 -Stages work\acr\specs-ir -Verify
+```
+
+For each spec with `IrDir`, `stage-build` runs with `--ir-producer 1` (fork extension: the rules for IRs from other
+producers only, e.g. the road's codes taken under the centreline itself) and without the DR2-only options (no DR2
+render ground, canopies or default sky), and adds what the IR carries: the vista ring when `render/vista.glb` exists, pace notes when
+`pacenotes.tokens` is non-empty, object collision when `objects` is set (drawn from the IR's object render meshes;
+with a ground bake, each wall class with an `object_<class>_texture` in `[textured]` of `config/visuals.toml` gets
+that game texture as a new MIC, box-mapped every `object_<class>_tile_m`; a template with `acr_render` {`mesh`,
+`material`, `transform`} is drawn with that game static mesh instead, read from the game at build time, with its own UVs
+and that game material, the transform placing it in the template's frame: see `acr-ref mesh-uv <mesh> --out f.obj`; with
+`material` null each mesh section in its own material, e.g. trees: [stage-ir.md](stage-ir.md#objectstemplatesacr_render-fork-extension);
+a template with `acr_facade` is drawn as a box with façades from the IR's own atlas:
+[stage-ir.md](stage-ir.md#objectstemplatesacr_facade-fork-extension)), and the spec's own `Sky` as a `[stage]` section added to a copy of `config/sky.toml` when it has no `SkySection`.
+With a spec `ServicePark` (fork extension), that vanilla park level is streamed in (an always-loaded streaming level of the stage's
+persistent level, relocated to `/Game/<ContentRoot>/Stages/<Id>/<Id>ServicePark`) at the first place within 1 km of the
+first gate whose pad keeps 50 m from the road, its target points (start, refuel, music) moved with it and the host's own
+park hidden. The ground under the pad is levelled to the park's floor, blended back to the terrain over 40 m, in the
+visible ground and in the physics collision alike, and drawn with `service_park_texture` of `[textured]` in
+`config/visuals.toml` (gravel, every `service_park_tile_m`). What stood on the park level's own terrain is hidden with
+it: its terrain tile, trees and grass, and the props below its floor (`acr-ref service-park-survey <legacy root> <park>...`
+lists, per park, what is kept and what is hidden).
+With a spec `Marshals` (fork extension, prototype, `Marshals.cs`), Hafren's 14 marshals stand at the start and at the stop
+zone. They are in two World Partition cells that only load near their place in Hafren, so stage-build saves a copy of each
+(`<Id>/MarshalsStart`, `<Id>/MarshalsStop`), without its gantries, spectators and sounds, and streams it in always loaded.
+Each marshal keeps its distance along the road to the marker it belongs to (car start, start trigger, stop trigger), its
+side, and its distance to the road's edge (or to the centre line when it stands on the road), feet on the collision mesh,
+upright (2 degrees of tilt at most). Beside the road it is at most 0.9 m from the edge, where ACRMapGenerator keeps the
+ground level at the start when the stage has its `[roadside]`; where the ground is more than 0.15 m off the road's height
+it stands nearer, on the road's rim at last (1.9 m from the centre at least). The one who starts the car walks 3 m into the road and back, at the height he is placed
+at: he always stands 3 m from the centre line, whatever is there, at the road's height, and so stops in the middle of the road.
+At the stop the group stands on the road (#233): the one who stops the car at the middle of it, as the start's stands at
+its line, and the rest spread across it, their place on each side in Hafren compressed into the road (Hafren's stop is
+an open place 30 to 45 m wide); one that would stand within 0.8 m of another stands further along the road instead. At the stop, where the ground is more than 1.2 m off the road's height a marshal stands nearer to the
+road. The triggers of their animations keep their distance
+too. Not checked: the IR's objects (a wall or a tree can be where one stands).
+The road is drawn with the material of the spec's `VisualStyle` when it names one (`--visuals-style`,
+`[textured.<style>]` in `config/visuals.toml`; ACRMapGenerator writes the style of most of the road of the menu's kind:
+tarmac `tarmac_montecarlo`, `tarmac_alsace`, `tarmac_alsace_dark`, `tarmac_greece`; gravel `gravel_hard`
+(Hafren's), `gravel_fine` (Loutraki's, also for a gravel stage that is mostly GravelFine), `gravel_elatia`; snow
+`snow_vargasen`), else of the spec's `Location.Surface` (`[textured.<surface>]`): Tarmac uses Monte Carlo's asphalt
+(`MI_SisteronAsphalt1`: cracks, tyre marks) with UVs in the layout of Sisteron's road meshes; a surface without such
+a section keeps
+Hafren's gravel road. A Stage IR whose `surface_segments` carry a `style` (ACRMapGenerator: the look chosen per surface
+stretch) has each stretch drawn in its own (`RoadLooks.cs`); `VisualStyle` and `VisualStyles` are then for the stretches
+without one. Where most of the gravel is in one of Greece's looks, the wheels throw up Greece's light dust and leave its marks instead
+of Wales' (`WheelEffects.cs`: the look's `wheel_particles`, `skid_material` and `skid_gravel_row`), on the whole stage. When the IR has `render/ground_bake/manifest.json`, the ground (the collision mesh minus the road)
+gets those colour tiles (`--visuals-ground-bake`), as new Texture2D / MIC packages in the stage container.
+Fork extension: a spec with `NativeGround` (`gen-ir-spec.ps1 -NativeGround on`, or `"key=value;..."` with keys of
+`config/native-ground.toml`) draws the ground in the game's own tiling textures instead (`--visuals-native-ground`,
+`tools/acr-ref/NativeGround.cs`): each terrain triangle a class by its surface code (the verge), its slope (dirt, rock)
+or the default (grass), each class's textures mixed in seeded patches, box-projected UVs every `tile_<class>_m` metres
+(none stretched on banks; `stage-check` checks it); no aerial imagery is used. Only the look changes: heights,
+triangles and surface codes stay the IR's.
+With `land_cover` on (`-NativeGround "land_cover=1"`, off by default) and a map in the IR (`render/land_cover`,
+docs/stage-ir.md), what would be the default class takes the map's: fields, meadows, forest floor and so on, each in its
+own textures, parted along smooth lines cut through the triangles (`NativeGround.Cover.cs`) and mixed over them (Mixed ground, below). Slopes win over the map, and so do
+the codes with a class or look of their own. The verge and earth ditches are not among them beside a road with a worn edge (`road_edge_open_codes` in
+`config/visuals.toml`): there they are ground like the rest and take the map's class, so the producer leaves the map's cells along the road empty.
+The worn edge follows the class beside it. The build's report lists the map and its classes under `native_ground.land_cover`; without a
+map in the IR the build warns and draws the default. The textures, and turning it on or off, need only a new install; a new map, a new IR.
+Fork extension: an IR stage has no edge posts (the white posts every `[textured] posts_spacing_m` m on both gate
+edges, a check of the road's width from the first tests) unless its spec has `EdgePosts` true (`gen-ir-spec.ps1
+-EdgePosts`; `--visuals-edge-posts 0` otherwise). They stand at the gate edges, not where the real road has posts.
+DR2 stages keep them.
+
+**Mixed ground** (fork extension, `ground_blend = true` in `config/native-ground.toml`, on by default;
+`tools/acr-ref/NativeGround.Blend.cs`). The default class, the land cover's and the banks' dirt are not drawn a section each,
+parted by lines, but mixed into each other in copies of the game's service park ground (`MI_WalesTerrainServicePark`,
+`[dr2_textures] ground_mic_template` in `config/visuals.toml`; `DropIn.GroundMic.cs`). That material lays up to four textures
+over each other by the vertex colour, breaks their borders up by the textures' heights and by noise, and hides the
+repeat of three of them.
+
+- R is the default's first texture, at 255 everywhere; G, B and A are three more. Each texture keeps its channel on the whole
+  stage, and its share is 0 where a section has another one in that channel, so no border between sections shows. Where
+  two textures of one channel would meet, the default ground is left between them as a margin.
+- The shares fall over `blend_border_m` at the map's borders and over `blend_slope_deg` at the banks. A class's second texture
+  comes in patches of about `patch_m`, the default ground in patches of about `blend_patch_m` through the other classes, the less the
+  further their colours are apart (none in straw, twice as bright as the grass: they were dark blots).
+- `ground_mic_mix` in `config/visuals.toml` turns the shares into vertex values. The shader mixes between 0.42 and 0.75 only, so the numbers
+  belong to the noise and height contrast beside them (`ground_mic_set_values`). Of 9 m at a border about 6 are seen mixed.
+- `[ground_look.<texture>]` has the repeat, tint, saturation, specular and normal strength the game's own stages draw each
+  texture with. The worn edge of the road is given the same (`GradeEdge`).
+- Not mixed, and drawn as before: the steepest class and banks over `blend_steepest_deg` (the material lays its textures from above and would stretch them),
+  classes with codes or a game material, linings.
+- No triangle is moved, added or left out, and no surface code changes. `ground_blend = false` gives the ground as it was before.
+- It costs: the material has about 2.4 times the instructions of the plain one (1388 and 583) and three times the texture reads.
+
+The template is extracted as the relief's is (below), at install.
+
+**Relief** (fork extension, `relief = true` in `config/native-ground.toml`, on by default;
+`tools/acr-ref/NativeGround.Relief.cs`). Each of those game textures has two siblings: `_L` (occlusion, roughness,
+metal) and `_N` (normal map). The game's own ground materials take all three, so the native ground does too, and
+grass, stones and rock catch the light instead of looking painted flat.
+
+A new material can't be authored here: each one is a copy of a game material (a MIC, MaterialInstanceConstant) with
+its textures swapped. That copied material is the **relief template**: `[dr2_textures] relief_mic_template` in
+`config/visuals.toml`, Alsace's `MI_DampMoldyConcreteUgfldhalw`. It was chosen because its parent sets
+`Simple_Metallic` to 0. The terrain textures' `_L` hold 80-160 in the metal channel, and `mic_template` (Sisteron's
+concrete, used for every other copied material) has no such switch, so with it the ground would look half metal.
+The game's own ground materials switch the metal off the same way.
+
+The template must be in the stage's legacy folder before stage-build. `mods\stage\build.ps1 -ExtractOnly` and the
+launcher extract it with the other host files. A work folder made before the relief lacks it, so
+`scripts\native-ground-lib.ps1` `Confirm-ReliefTemplate` extracts it once at install, reading the path from
+`visuals.toml`. `mods\stage\build.ps1` and `tools/launcher/Pipeline.cs` still hold their own copy of the path
+(upstream files): change all three if the template changes.
+
+Then the usual overlay, relocate, menu images and registry. `-Verify` re-reads everything with CUE4Parse (`work\acr\additive\check\verify.txt`).
+
+Output: `work\acr\additive\dist\<prefix>_s_<id>_P.*` per stage and `<prefix>_registry_P.*`.
+`-Prefix` overrides `$env:ACRXS_PREFIX` (default `zz_acrxs`).
+
+## 3. Install
+
+```powershell
+pwsh -File scripts\install-ir-stages.ps1             # build the registry on what is installed, then link into ~mods
+pwsh -File scripts\install-ir-stages.ps1 -DryRun     # same, into work\acr\install\dry-run-mods
+pwsh -File scripts\install-ir-stages.ps1 -Check      # is the install still current?
+pwsh -File scripts\install-ir-stages.ps1 -Uninstall  # remove <prefix>_* from ~mods
+```
+
+The game must be closed. Install rebuilds the registry on top of the menu tables of every other installed stage mod
+(docs/other-mods.md), names it `<prefix>_registry_<n>_P` above all of them, verifies that their rows are unchanged
+and only ours were added, and only then touches `~mods`. It writes `work\acr\install\state.json`.
+
+**Re-run the install** after installing, updating or removing another stage mod, or after a game update. `-Check`
+says when (exit code 3 = out of date).
+
+Play offline: these are added stages, not part of online play or leaderboards.
+
+## Files
+
+| path | what |
+|---|---|
+| `scripts/gen-ir-spec.ps1` | spec from an IR |
+| `mods/additive/build.ps1` | stage containers and registry (`IrDir` specs, `-Prefix`, `-RegistryBase`, `-RegistryPriority`, `-VerifyBase`) |
+| `scripts/install-ir-stages.ps1` | stacked install / check / uninstall |
+| `work/acr/specs-ir/` | generated specs |
+| `work/acr/install/` | base tables, base view and state of the last install |

@@ -1,0 +1,149 @@
+# Stage file template (schema acrmg/stage, version 1; reference: docs/stage-format.md).
+# A stage file is <project>/<stage>/<stage>.toml; its stage id is <project>_<stage> (e.g. la_fauge/ss1/ss1.toml
+# is la_fauge_ss1), and the project's file <project>.acrmg holds the menu location ([location]).
+# The stage's line (the road: the build follows it as drawn) is in its route file, <stage>/<stage>.route.geojson.
+# Make a stage in the app, or with `acr-map-generator import-route --all <route file>` (writes the route file and
+# fills [route], [timing], [source] from a KML/KMZ/GPX/GeoJSON file), fill in the TODOs, then run
+# `acr-map-generator validate <id>` and `acr-map-generator build <id>`.
+# File and folder names: lowercase letters, digits, underscores. Validation fails until the TODO values are replaced.
+
+schema = "acrmg/stage"
+version = 1
+notes = ""                # free text about the real stage; never used for geometry
+
+[stage]
+name = "Chambon"             # menu name: places only, no event trademarks, e.g. "Maurines"
+title = "SS3 Chambon"                # internal name, may mention the event
+
+# The real event (optional).
+[event]
+name = ""
+code = "SS3"                 # stage code, e.g. "SS1"
+
+[source]
+file = "la_fauge.acrmg"
+line = "SS3"
+imported = 2026-12-02
+note = "The line is the road: the build follows it as drawn."
+author = "Yi donghoon"
+author_email = "icq4ever@gmail.com"
+author_url = "https://studio42.kr"
+
+[route]
+roads = ["D 65"]
+# length_km = 0.0         # published timed length (start to finish); the route step reports the difference
+surface = "TarmacSmooth"    # from OSM: service (highway=service); no surface placemark at the line start
+
+[[route.surfaces]]
+surface = "GravelHard"
+lat = 44.8759814
+lon = 3.1069546
+note = "GravelHard, 2.38 km"
+
+[[route.surfaces]]
+surface = "TarmacSmooth"
+lat = 44.8819713
+lon = 3.1066685
+note = "TarmacSmooth, 3.16 km"
+
+[[route.surfaces]]
+surface = "GravelHard"
+lat = 44.8847108
+lon = 3.1074958
+note = "GravelHard, 3.74 km"
+
+[[route.surfaces]]
+surface = "TarmacSmooth"
+lat = 44.8803899
+lon = 3.1257571
+note = "TarmacSmooth, 5.58 km"
+
+# Timing from the placemarks: run-up 125 m, timed 5.50 km, stop 177 m after the finish.
+[timing]
+start = { lat = 44.8687207, lon = 3.1061179, note = "start, 0.13 km" }
+splits = [
+  { lat = 44.8761733, lon = 3.1071464, note = "split, 2.41 km" },
+  { lat = 44.8847141, lon = 3.1149883, note = "split, 4.59 km" },
+]
+finish = { lat = 44.8801049, lon = 3.1261355, note = "finish, 5.63 km" }
+stop = { lat = 44.8788262, lon = 3.1274100, note = "stop, 5.80 km" }
+
+# Side roads from the route file's sideRoads folder (junction to tape): the build uses these, OSM only
+# suggests. Edit them in the route file.
+[junctions]
+from_file = true
+
+[[junctions.side_roads]]
+name = "service"
+surface = "TarmacSmooth"
+points = [[3.1056173, 44.8687454], [3.1057650, 44.8685992], [3.1059029, 44.8684481]]
+
+[[junctions.side_roads]]
+name = "tertiary"
+surface = "TarmacSmooth"
+points = [[3.1068869, 44.8681289], [3.1069064, 44.8680836], [3.1069478, 44.8680351], [3.1072581, 44.8679053]]
+
+[[junctions.side_roads]]
+name = "tertiary"
+surface = "TarmacSmooth"
+points = [[3.1052626, 44.8712671], [3.1054659, 44.8714953], [3.1055681, 44.8715484]]
+
+[[junctions.side_roads]]
+name = "Route du Chambon"
+surface = "TarmacSmooth"
+points = [[3.1069546, 44.8759814], [3.1069173, 44.8759701], [3.1068536, 44.8759277], [3.1066343, 44.8757082]]
+
+[[junctions.side_roads]]
+name = "Rue de Laval"
+surface = "TarmacSmooth"
+points = [[3.1064900, 44.8849059], [3.1065423, 44.8849541], [3.1067392, 44.8850727], [3.1068594, 44.8851508]]
+
+[[junctions.side_roads]]
+name = "track"
+surface = "GravelHard"
+points = [[3.1164427, 44.8840276], [3.1162932, 44.8840048], [3.1161868, 44.8839619], [3.1161046, 44.8839074], [3.1160151, 44.8838992], [3.1159879, 44.8839058]]
+
+[[junctions.side_roads]]
+name = "track"
+surface = "GravelHard"
+points = [[3.1164427, 44.8840276], [3.1163249, 44.8841054], [3.1161734, 44.8841671], [3.1160202, 44.8842214]]
+
+[[junctions.side_roads]]
+name = "unclassified"
+surface = "TarmacSmooth"
+points = [[3.1257571, 44.8803899], [3.1256939, 44.8804460], [3.1256433, 44.8805157], [3.1256053, 44.8805961], [3.1255937, 44.8806749], [3.1255865, 44.8807204]]
+
+[[junctions.side_roads]]
+name = "track"
+surface = "GravelHard"
+points = [[3.1276216, 44.8784092], [3.1271256, 44.8783361]]
+
+[[junctions.side_roads]]
+name = "track"
+surface = "GravelHard"
+points = [[3.1279905, 44.8782111], [3.1280713, 44.8781580], [3.1281628, 44.8780721], [3.1282773, 44.8779182]]
+
+[[junctions.side_roads]]
+name = "Route de Laval"
+surface = "TarmacSmooth"
+points = [[3.1273644, 44.8778904], [3.1271464, 44.8777768], [3.1270638, 44.8777031], [3.1270384, 44.8776316]]
+
+[terrain]
+crs = "EPSG:2154"         # working CRS in metres (EPSG:2154 Lambert-93 for France/Corsica)
+resolution = 1.0          # base DTM cell size (m); a 0.5 m corridor is fetched around the road anyway
+margin = 1000             # m added around the line for the fetch area
+
+# Reference pages about the real stage, carried into the exports (never fetched).
+# [[links]]
+# title = ""
+# url = "https://..."
+
+[export.stage_ir]
+id = "la_fauge_ss3"       # Stage IR id (acr-extrastages builder input)
+
+[[export.stage_ir.variants]]
+name = "full"             # the whole stage
+
+# [[export.stage_ir.variants]]
+# name = "host"           # longest section that fits the host level without enlarging it
+# fit_host = true

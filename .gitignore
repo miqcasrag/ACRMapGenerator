@@ -1,0 +1,45 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Downloaded / generated geodata (the cache)
+data/
+# Results: the Stage IRs (out/<location>/stage_ir/<IR id>/), made by the build
+out/
+
+# Local working notes for Claude Code (personal context, not versioned)
+CLAUDE.local.md
+
+# Private notes (business, local context)
+private/
+
+# Local-only assets (e.g. menu images with third-party marks): never committed
+local/
+
+# Development notes (to-do lists, follow-ups): never committed
+devnote/
+
+# The locations and stages you work on (locations/<location>/): your own, not the repository's. Stages to share go
+# in examples/ (examples/README.md). Kept: the stage template, the licence and the README.
+locations/*
+!locations/_template.toml
+!locations/LICENSE
+!locations/README.md
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+
+# Build output of the small .NET tools
+tools/**/bin/
+tools/**/obj/
+
+# Claude Code: personal settings of this clone
+.claude/settings.local.json

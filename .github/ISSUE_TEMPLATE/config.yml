@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Open data in your country
+    url: https://github.com/icq4ever/ACRMapGenerator/issues/38
+    about: "Open LiDAR or aerial imagery we could use? Tell us in #38."
+  - name: Getting started
+    url: https://github.com/icq4ever/ACRMapGenerator/wiki/App#getting-started-windows
+    about: Installing the app and making a first stage.

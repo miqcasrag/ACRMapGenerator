@@ -1,0 +1,217 @@
+# Stage file template (schema acrmg/stage, version 1; reference: docs/stage-format.md).
+# A stage file is <project>/<stage>/<stage>.toml; its stage id is <project>_<stage> (e.g. la_fauge/ss1/ss1.toml
+# is la_fauge_ss1), and the project's file <project>.acrmg holds the menu location ([location]).
+# The stage's line (the road: the build follows it as drawn) is in its route file, <stage>/<stage>.route.geojson.
+# Make a stage in the app, or with `acr-map-generator import-route --all <route file>` (writes the route file and
+# fills [route], [timing], [source] from a KML/KMZ/GPX/GeoJSON file), fill in the TODOs, then run
+# `acr-map-generator validate <id>` and `acr-map-generator build <id>`.
+# File and folder names: lowercase letters, digits, underscores. Validation fails until the TODO values are replaced.
+
+schema = "acrmg/stage"
+version = 1
+notes = ""                # free text about the real stage; never used for geometry
+
+[stage]
+name = "Maurines"             # menu name: places only, no event trademarks, e.g. "Maurines"
+title = "SS1 Maurines"                # internal name, may mention the event
+
+# The real event (optional).
+[event]
+name = ""
+code = "SS1"                 # stage code, e.g. "SS1"
+
+[source]
+file = "la_fauge.acrmg"
+line = "SS1"
+imported = 2026-12-02
+note = "The line is the road: the build follows it as drawn."
+author = "Yi donghoon"
+author_email = "icq4ever@gmail.com"
+author_url = "https://studio42.kr"
+
+[route]
+roads = ["D 413", "D 13"]
+# length_km = 0.0         # published timed length (start to finish); the route step reports the difference
+surface = "TarmacSmooth"    # from 'TarmacSmooth'
+
+[[route.surfaces]]
+surface = "GravelHard"
+lat = 44.8690471
+lon = 3.1034585
+note = "GravelHard, 0.50 km"
+
+[[route.surfaces]]
+surface = "TarmacSmooth"
+lat = 44.8660435
+lon = 3.0928983
+note = "TarmacSmooth, 2.05 km"
+
+# Timing from the placemarks: run-up 276 m, timed 5.16 km, stop 128 m after the finish.
+[timing]
+start = { lat = 44.8677550, lon = 3.1056605, note = "start, 0.28 km" }
+splits = [
+  { lat = 44.8676926, lon = 3.0875086, note = "split, 2.61 km" },
+  { lat = 44.8782850, lon = 3.0850394, note = "split, 4.51 km" },
+]
+finish = { lat = 44.8851119, lon = 3.0855985, note = "finish, 5.43 km" }
+stop = { lat = 44.8853474, lon = 3.0840193, note = "stop, 5.56 km" }
+
+# Side roads from the route file's sideRoads folder (junction to tape): the build uses these, OSM only
+# suggests. Edit them in the route file.
+[junctions]
+from_file = true
+
+[[junctions.side_roads]]
+name = "tertiary"
+surface = "TarmacSmooth"
+points = [[3.1069478, 44.8680351], [3.1069064, 44.8680836], [3.1068869, 44.8681289], [3.1066105, 44.8682763], [3.1063503, 44.8684989]]
+
+[[junctions.side_roads]]
+name = "tertiary"
+surface = "TarmacSmooth"
+points = [[3.1037200, 44.8689195], [3.1036767, 44.8689534], [3.1036265, 44.8689828], [3.1033798, 44.8691273], [3.1029492, 44.8693289], [3.1027299, 44.8695154], [3.1025105, 44.8696801], [3.1020115, 44.8700119], [3.1018108, 44.8701180], [3.1017567, 44.8701689], [3.1017611, 44.8702525], [3.1017611, 44.8702752]]
+
+[[junctions.side_roads]]
+name = "unclassified"
+surface = "TarmacSmooth"
+points = [[3.0916750, 44.8657231], [3.0917903, 44.8654665], [3.0918064, 44.8653676], [3.0918035, 44.8653123], [3.0917614, 44.8652944]]
+
+[[junctions.side_roads]]
+name = "unclassified"
+surface = "TarmacSmooth"
+points = [[3.0916600, 44.8657832], [3.0914336, 44.8658952], [3.0912673, 44.8658505], [3.0911975, 44.8658163], [3.0911090, 44.8657897], [3.0909722, 44.8658015]]
+
+[[junctions.side_roads]]
+name = "unclassified"
+surface = "TarmacSmooth"
+points = [[3.0916052, 44.8660406], [3.0915194, 44.8659532], [3.0914353, 44.8658964]]
+
+[[junctions.side_roads]]
+name = "unclassified"
+surface = "TarmacSmooth"
+points = [[3.0916052, 44.8660406], [3.0919030, 44.8662516], [3.0920988, 44.8664227], [3.0922678, 44.8666185], [3.0924120, 44.8668466]]
+
+[[junctions.side_roads]]
+name = "unclassified"
+surface = "TarmacSmooth"
+points = [[3.0878528, 44.8669246], [3.0877496, 44.8667781], [3.0874975, 44.8667218], [3.0871253, 44.8665940], [3.0869255, 44.8664942]]
+
+[[junctions.side_roads]]
+name = "unclassified"
+surface = "TarmacSmooth"
+points = [[3.0878528, 44.8669246], [3.0877496, 44.8667781], [3.0876953, 44.8665280], [3.0876333, 44.8663082], [3.0875568, 44.8661385]]
+
+[[junctions.side_roads]]
+name = "Rue Saint-Jean-Baptiste"
+surface = "TarmacSmooth"
+points = [[3.0859257, 44.8703003], [3.0859941, 44.8702633], [3.0860786, 44.8702433], [3.0863321, 44.8701939], [3.0865990, 44.8701444], [3.0867290, 44.8701064], [3.0868122, 44.8700684], [3.0868673, 44.8700350]]
+
+[[junctions.side_roads]]
+name = "Place de l'Église Sainte-Mary"
+surface = "TarmacSmooth"
+points = [[3.0856857, 44.8705531], [3.0857146, 44.8706116], [3.0857487, 44.8707746], [3.0857386, 44.8708260], [3.0856239, 44.8707869]]
+
+[[junctions.side_roads]]
+name = "service"
+surface = "TarmacSmooth"
+points = [[3.0855311, 44.8706153], [3.0856186, 44.8707851], [3.0857386, 44.8708260], [3.0857146, 44.8709480], [3.0854115, 44.8710507], [3.0854101, 44.8710522]]
+
+[[junctions.side_roads]]
+name = "Rue des Courses"
+surface = "TarmacSmooth"
+points = [[3.0847214, 44.8709514], [3.0846342, 44.8708918], [3.0845457, 44.8708424], [3.0844572, 44.8707626], [3.0843311, 44.8706105], [3.0841755, 44.8704375], [3.0841164, 44.8703698]]
+
+[[junctions.side_roads]]
+name = "Rue des Forgerons"
+surface = "TarmacSmooth"
+points = [[3.0846369, 44.8710208], [3.0850681, 44.8712097]]
+
+[[junctions.side_roads]]
+name = "unclassified"
+surface = "TarmacSmooth"
+points = [[3.0832634, 44.8722984], [3.0832636, 44.8730094], [3.0832582, 44.8731367], [3.0832530, 44.8731986]]
+
+[[junctions.side_roads]]
+name = "track"
+surface = "TarmacSmooth"
+points = [[3.0800330, 44.8743839], [3.0799665, 44.8743452], [3.0797596, 44.8745226], [3.0795658, 44.8747403]]
+
+[[junctions.side_roads]]
+name = "secondary"
+surface = "TarmacSmooth"
+points = [[3.0800330, 44.8743839], [3.0799665, 44.8743452], [3.0799060, 44.8743100], [3.0797728, 44.8742491], [3.0795674, 44.8741698], [3.0793677, 44.8741110]]
+
+[[junctions.side_roads]]
+name = "service"
+surface = "TarmacSmooth"
+points = [[3.0800330, 44.8743839], [3.0799665, 44.8743452], [3.0799060, 44.8743100], [3.0797728, 44.8742491], [3.0795674, 44.8741698], [3.0795235, 44.8742328], [3.0794278, 44.8742810]]
+
+[[junctions.side_roads]]
+name = "tertiary"
+surface = "TarmacSmooth"
+points = [[3.0800330, 44.8743839], [3.0799665, 44.8743452], [3.0799060, 44.8743100], [3.0797728, 44.8742491], [3.0797868, 44.8742262], [3.0797930, 44.8741998], [3.0797764, 44.8741645], [3.0795873, 44.8739767]]
+
+[[junctions.side_roads]]
+name = "unclassified"
+surface = "TarmacSmooth"
+points = [[3.0841629, 44.8773803], [3.0842426, 44.8771792], [3.0842989, 44.8769458], [3.0842909, 44.8766983], [3.0842587, 44.8764893], [3.0842569, 44.8764837]]
+
+[[junctions.side_roads]]
+name = "Chemin de la Croix du Monteil"
+surface = "TarmacSmooth"
+points = [[3.0842803, 44.8774378], [3.0842545, 44.8775228], [3.0842164, 44.8776154]]
+
+[[junctions.side_roads]]
+name = "Chemin de la Croix du Monteil"
+surface = "TarmacSmooth"
+points = [[3.0842164, 44.8776154], [3.0840203, 44.8776837], [3.0839591, 44.8778893], [3.0839695, 44.8780470]]
+
+[[junctions.side_roads]]
+name = "track"
+surface = "TarmacSmooth"
+points = [[3.0846379, 44.8777250], [3.0845703, 44.8777221], [3.0844423, 44.8776694], [3.0842164, 44.8776154]]
+
+[[junctions.side_roads]]
+name = "unclassified"
+surface = "TarmacSmooth"
+points = [[3.0868929, 44.8823733], [3.0871666, 44.8823133], [3.0877674, 44.8820929], [3.0879391, 44.8820929], [3.0883682, 44.8824122], [3.0887330, 44.8826782], [3.0889563, 44.8827655]]
+
+[[junctions.side_roads]]
+name = "unclassified"
+surface = "TarmacSmooth"
+points = [[3.0868304, 44.8826321], [3.0867629, 44.8826408], [3.0862047, 44.8828749], [3.0861010, 44.8829047], [3.0858923, 44.8829418], [3.0852968, 44.8829684], [3.0847658, 44.8831242], [3.0844679, 44.8832033]]
+
+[[junctions.side_roads]]
+name = "secondary"
+surface = "TarmacSmooth"
+points = [[3.0873863, 44.8848444], [3.0876148, 44.8855964], [3.0877685, 44.8860220], [3.0878425, 44.8862321], [3.0879230, 44.8865036], [3.0879703, 44.8867454], [3.0880252, 44.8870529], [3.0880320, 44.8871845], [3.0880296, 44.8873191], [3.0880100, 44.8874494], [3.0879725, 44.8875494], [3.0879144, 44.8876615], [3.0877702, 44.8879012], [3.0876525, 44.8881104], [3.0876235, 44.8881985], [3.0876137, 44.8882872], [3.0876193, 44.8883548]]
+
+[[junctions.side_roads]]
+name = "Route de la Sogne"
+surface = "TarmacSmooth"
+points = [[3.0831990, 44.8856526], [3.0829886, 44.8857331], [3.0828555, 44.8856528], [3.0825663, 44.8855872], [3.0821365, 44.8855378]]
+
+[[junctions.side_roads]]
+name = "unclassified"
+surface = "TarmacSmooth"
+points = [[3.0831990, 44.8856526], [3.0829886, 44.8857331], [3.0830491, 44.8857696], [3.0835598, 44.8862385]]
+
+[terrain]
+crs = "EPSG:2154"         # working CRS in metres (EPSG:2154 Lambert-93 for France/Corsica)
+resolution = 1.0          # base DTM cell size (m); a 0.5 m corridor is fetched around the road anyway
+margin = 1000             # m added around the line for the fetch area
+
+# Reference pages about the real stage, carried into the exports (never fetched).
+# [[links]]
+# title = ""
+# url = "https://..."
+
+[export.stage_ir]
+id = "la_fauge_ss1"       # Stage IR id (acr-extrastages builder input)
+
+[[export.stage_ir.variants]]
+name = "full"             # the whole stage
+
+# [[export.stage_ir.variants]]
+# name = "host"           # longest section that fits the host level without enlarging it
+# fit_host = true
