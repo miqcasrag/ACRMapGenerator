@@ -16,6 +16,11 @@ param(
     [switch]$KeepBackground
 )
 $ErrorActionPreference = 'Stop'
+if (-not $IsWindows) {   # System.Drawing is Windows-only: the same fitting in Python (Pillow)
+    . (Join-Path $PSScriptRoot 'platform-lib.ps1')
+    $more = @('--width', $Width, '--height', $Height, '--tolerance', $Tolerance) + $(if ($KeepBackground) { @('--keep-background') } else { @() })
+    exit (Invoke-BuilderPython 'location_logos.py' fit --in $In --out $Out @more)
+}
 Add-Type -AssemblyName System.Drawing
 # pixel work only (int ARGB arrays): no System.Drawing types in the compiled code
 if (-not ('LogoPixels' -as [type])) {

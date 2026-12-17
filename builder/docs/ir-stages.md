@@ -15,7 +15,7 @@ The DR2 path (`config/stages.toml`, `scripts/gen-stage-specs.ps1`, the launcher)
 - retoc and the mappings tool into `work\bin\bin`:
 
   ```powershell
-  cargo install --git https://github.com/trumank/retoc retoc_cli --root work\bin
+  cargo install --locked --git https://github.com/trumank/retoc retoc_cli --root work\bin
   cargo install --path tools\acr-mappings --root work\bin --locked
   ```
 

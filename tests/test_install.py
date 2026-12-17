@@ -449,7 +449,7 @@ def test_the_mappings_need_the_dotnet_sdk(builder, monkeypatch):
     ("validated", "taken", "ok"), [(None, True, False), ({"ok": True}, True, True), ({"ok": False}, False, False)]
 )
 def test_mappings_that_failed_the_check_are_not_taken(tmp_path, monkeypatch, validated, taken, ok):
-    tool = tmp_path / "bin" / "bin" / "acr-mappings.exe"
+    tool = tmp_path / "bin" / "bin" / f"acr-mappings{install.needs.EXE}"  # fork extension: Linux, no .exe
     tool.parent.mkdir(parents=True)
     tool.write_bytes(b"")
     usmap = tmp_path / "1.usmap"

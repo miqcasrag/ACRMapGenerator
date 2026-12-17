@@ -30,7 +30,17 @@ def find_game(given: str | Path | None = None) -> Path | None:
         if c and (Path(c) / BANK).exists():
             return Path(c)
     libs: list[Path] = []
-    for steam in (Path("C:/Program Files (x86)/Steam"), Path("C:/Program Files/Steam")):
+    home = Path.home()
+    steams = (
+        (Path("C:/Program Files (x86)/Steam"), Path("C:/Program Files/Steam"))
+        if os.name == "nt"
+        else (  # Steam on Linux (the game runs through Proton), also the Flatpak one
+            home / ".local/share/Steam",
+            home / ".steam/steam",
+            home / ".var/app/com.valvesoftware.Steam/.local/share/Steam",
+        )
+    )
+    for steam in steams:
         vdf = steam / "steamapps" / "libraryfolders.vdf"
         if vdf.exists():
             libs += [
@@ -38,8 +48,9 @@ def find_game(given: str | Path | None = None) -> Path | None:
                 for m in re.findall(r'"path"\s+"([^"]+)"', vdf.read_text("utf-8", "replace"))
             ]
             libs.append(steam)
-    for d in "CDEFGH":  # libraries the Steam client does not list: common places
-        libs += [Path(f"{d}:/Steam"), Path(f"{d}:/SteamLibrary")]
+    if os.name == "nt":
+        for d in "CDEFGH":  # libraries the Steam client does not list: common places
+            libs += [Path(f"{d}:/Steam"), Path(f"{d}:/SteamLibrary")]
     for lib in libs:
         game = lib / "steamapps" / "common" / "Assetto Corsa Rally"
         if (game / BANK).exists():

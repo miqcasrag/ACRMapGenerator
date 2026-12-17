@@ -35,7 +35,8 @@ height profiles.
 
 ## Requirements
 
-- Windows 10 or 11, 64-bit.
+- Windows 10 or 11, 64-bit. (ACR Map Generator's IR stages can also be built and installed on Linux with the
+  game under Proton: see its README, "Building into ACR".)
 - *Assetto Corsa Rally* installed through **Steam**. Early Access builds change often; stages are
   built against the game files you have, so a game update may need a rebuild (see
   [Known limitations](#known-limitations)).

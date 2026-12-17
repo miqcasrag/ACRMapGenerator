@@ -4,14 +4,17 @@ acr-mappings, the usmap of the game's build, the host level, the game closed."""
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 from ..core.files import run_text
 from . import folders
 
 GAME_EXES = ("acr.exe", "acr-win64-shipping.exe")  # Assetto Corsa Rally running: the install is refused
+EXE = ".exe" if sys.platform == "win32" else ""  # the builder's tools: retoc.exe on Windows, retoc on Linux
 LEGACY_MARK = Path(
     "acr/legacy-vanilla/acr/Content/Environments/WalesS4HafrenSouth/DataAssets/DA_WalesS4HafrenSouthBakedData.uasset"
 )
@@ -25,7 +28,29 @@ def _run(args: list[str]) -> subprocess.CompletedProcess | None:
         return None
 
 
+def _linux_process_names() -> set[str]:
+    """Names of the running processes as the game's would show under Proton: the Windows exe name Wine puts in argv[0]
+    (\\-separated path), and the kernel's short name (15 characters)."""
+    names = set()
+    for pid in (p for p in os.listdir("/proc") if p.isdigit()):
+        try:
+            with open(f"/proc/{pid}/cmdline", "rb") as f:
+                argv0 = f.read().split(b"\0", 1)[0].decode("utf-8", "replace")
+            names.add(argv0.replace("\\", "/").rsplit("/", 1)[-1].strip().lower())
+            with open(f"/proc/{pid}/comm", encoding="utf-8", errors="replace") as f:
+                names.add(f.read().strip().lower())
+        except OSError:
+            continue
+    return names
+
+
 def game_running() -> bool:
+    if sys.platform != "win32":
+        try:
+            names = _linux_process_names()
+        except OSError:
+            return False
+        return any(n in names for n in GAME_EXES) or any(n[:15] in names for n in GAME_EXES)
     r = _run(["tasklist", "/FO", "CSV", "/NH"])
     if r is None:
         return False
@@ -36,7 +61,7 @@ def game_running() -> bool:
 def usmap(game: Path | None, work: Path) -> tuple[Path | None, bool]:
     """The usmap of the installed game build in the work folder, and whether acr-mappings validated it. One that failed
     the validation is as none; one never validated (made by hand) is taken."""
-    tool = work / "bin" / "bin" / "acr-mappings.exe"
+    tool = work / "bin" / "bin" / f"acr-mappings{EXE}"
     if game is None or not tool.is_file():
         return None, False
     r = _run([str(tool), "path", "--unvalidated", "--game", str(game), "--cache-dir", str(work / "mappings")])
@@ -62,6 +87,32 @@ def dotnet_sdk() -> str | None:
     versions = [ln.split()[0] for ln in r.stdout.splitlines() if ln.strip()]
     ok = [v for v in versions if v.split(".")[0].isdigit() and int(v.split(".")[0]) >= 10]
     return ok[-1] if ok else None
+
+
+def _linux_family() -> str:
+    try:
+        text = Path("/etc/os-release").read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    ids = " ".join(ln.split("=", 1)[1].strip('"') for ln in text.splitlines() if ln.startswith(("ID=", "ID_LIKE=")))
+    for family in ("debian", "ubuntu", "fedora", "rhel", "arch"):
+        if family in ids.split():
+            return {"ubuntu": "debian", "rhel": "fedora"}.get(family, family)
+    return ""
+
+
+def install_command(what: str) -> str:
+    """How to install PowerShell 7 ("pwsh") or the .NET SDK 10 ("dotnet") here."""
+    if sys.platform == "win32":
+        ids = {"pwsh": "Microsoft.PowerShell", "dotnet": "Microsoft.DotNet.SDK.10"}
+        return f"winget install --id {ids[what]} --source winget"
+    if what == "pwsh":  # not in most distributions' own repositories; as a .NET tool it is the same everywhere
+        return "dotnet tool install --global PowerShell   (then add ~/.dotnet/tools to PATH)"
+    return {
+        "debian": "sudo apt install dotnet-sdk-10.0",
+        "fedora": "sudo dnf install dotnet-sdk-10.0",
+        "arch": "sudo pacman -S dotnet-sdk",
+    }.get(_linux_family(), "https://dotnet.microsoft.com/download/dotnet/10.0")
 
 
 def requirements() -> list[dict]:
@@ -90,7 +141,7 @@ def requirements() -> list[dict]:
         pwsh is not None,
         "PowerShell 7",
         pwsh or "not found",
-        command="winget install --id Microsoft.PowerShell --source winget",
+        command=install_command("pwsh"),
     )
     sdk = dotnet_sdk()
     add(
@@ -98,7 +149,7 @@ def requirements() -> list[dict]:
         sdk is not None,
         ".NET SDK 10",
         sdk or "not found",
-        command="winget install --id Microsoft.DotNet.SDK.10 --source winget",
+        command=install_command("dotnet"),
     )
     problem = folders.work_problem(work, game)
     add(
@@ -114,16 +165,16 @@ def requirements() -> list[dict]:
     bin_dir = work / "bin"
     add(
         "retoc",
-        (bin_dir / "bin" / "retoc.exe").is_file(),
+        (bin_dir / "bin" / f"retoc{EXE}").is_file(),
         "retoc",
-        str(bin_dir / "bin" / "retoc.exe"),
-        command=f'cargo install --git https://github.com/trumank/retoc retoc_cli --root "{bin_dir}"',
+        str(bin_dir / "bin" / f"retoc{EXE}"),
+        command=f'cargo install --locked --git https://github.com/trumank/retoc retoc_cli --root "{bin_dir}"',
     )
     add(
         "mappings_tool",
-        (bin_dir / "bin" / "acr-mappings.exe").is_file(),
+        (bin_dir / "bin" / f"acr-mappings{EXE}").is_file(),
         "acr-mappings",
-        str(bin_dir / "bin" / "acr-mappings.exe"),
+        str(bin_dir / "bin" / f"acr-mappings{EXE}"),
         command=f'cargo install --path "{folders.BUILDER / "tools" / "acr-mappings"}" --root "{bin_dir}" --locked',
     )
     found, validated = usmap(game, work)

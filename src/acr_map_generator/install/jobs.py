@@ -7,6 +7,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -29,6 +30,10 @@ def environment(game: Path, work: Path, usmap_file: Path | None) -> dict:
     }
     if usmap_file:
         env["ACR_USMAP"] = str(usmap_file)
+    if sys.platform != "win32" and not getattr(sys, "frozen", False):
+        env["ACRMG_PYTHON"] = (
+            sys.executable
+        )  # the menu logos are drawn in Python off Windows (scripts/location_logos.py)
     return env
 
 
@@ -364,7 +369,7 @@ def fix_job(what: str, log: Callable[[str], None]) -> InstallJob:
     host level and texture templates from the game's paks)."""
     game, work, found = _setup()
     if what == "mappings":
-        tool = work / "bin" / "bin" / "acr-mappings.exe"
+        tool = work / "bin" / "bin" / f"acr-mappings{needs.EXE}"
         if needs.game_running():
             raise RuntimeError("Assetto Corsa Rally is running: close it first (reading the mappings starts it)")
         if needs.dotnet_sdk() is None:
@@ -382,7 +387,7 @@ def fix_job(what: str, log: Callable[[str], None]) -> InstallJob:
             # any game build: the one acr-mappings was verified on is older than the game soon after each update, and
             # validate tells whether the mappings are good. --force: those that failed it are not taken from the cache.
             (None, "mappings", [str(tool), "dump", *where, "--allow-build-mismatch", "--force"]),
-            (None, "validate", [str(tool), "validate", *where, "--tool", str(additive / "acr-additive.exe")]),
+            (None, "validate", [str(tool), "validate", *where, "--tool", str(additive / f"acr-additive{needs.EXE}")]),
         ]
     elif what == "extract":
         steps = [(None, "extract", pwsh("mods/stage/build.ps1", "-ExtractOnly"))]

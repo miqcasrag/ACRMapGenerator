@@ -88,7 +88,7 @@ param(
     [ValidateSet('', 'root', 'sink', 'relay')][string]$Respawn = '',
     [switch]$NoObjects,
     [switch]$NoPacenotes,
-    [string]$Game = $(if ($env:ACR_GAME_DIR) { $env:ACR_GAME_DIR } else { 'C:\Program Files (x86)\Steam\steamapps\common\Assetto Corsa Rally' }),
+    [string]$Game = $env:ACR_GAME_DIR,   # default: the game in the default Steam library (fork extension: Linux, platform-lib.ps1)
     [string]$Retoc,
     [switch]$KeepPacenotes,
     [switch]$ExtractOnly,
@@ -96,9 +96,11 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
+. (Join-Path $root 'scripts\platform-lib.ps1')   # fork extension: Linux (tool names, Steam library, copies)
+if (-not $Game) { $Game = Get-DefaultGameDir }
 $workRoot = if ($env:ACRXS_WORK) { $env:ACRXS_WORK } else { Join-Path $root 'work' }   # ACRXS_WORK: work folder elsewhere (on the game's drive)
 $work = Join-Path $workRoot 'acr'
-if (-not $Retoc) { $Retoc = Join-Path $workRoot 'bin\bin\retoc.exe' }
+if (-not $Retoc) { $Retoc = Join-Path $workRoot "bin\bin\retoc$ExeSuffix" }
 if (-not (Test-Path $Retoc)) { throw "retoc not found at $Retoc" }
 . (Join-Path $root 'mods\common\vanilla.ps1')
 . (Join-Path $root 'mods\common\exit-hint.ps1')   # fork extension
@@ -136,7 +138,7 @@ foreach ($k in $host_.Keys) {
 }
 Write-VanillaStamp $legacy $paks
 
-$acrRef = Join-Path $workRoot 'bin\acr-ref\acr-ref.exe'
+$acrRef = Join-Path $workRoot "bin\acr-ref\acr-ref$ExeSuffix"
 Run dotnet build (Join-Path $root 'tools\acr-ref\AcrRef.csproj') -c Release -o (Split-Path $acrRef) --nologo -v q
 # surfaces known to the Kunos track physics; colliders with any other physical material crash the stage load
 $registry = Join-Path $legacy 'DA_PhysMaterialsMappingCommon.json'

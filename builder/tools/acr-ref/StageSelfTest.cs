@@ -122,10 +122,11 @@ internal static partial class StageSelfTest   // fork extension: partial (StageS
 
 internal static class HostPaths
 {
-    public const string Baked = @"acr\Content\Environments\WalesS4HafrenSouth\DataAssets\DA_WalesS4HafrenSouthBakedData";
-    public const string Cell = @"acr\Content\Levels\WalesS4HafrenSouth\_Generated_\22VG0QIP9ATUQI633K86KWPFP";
-    public const string Variants = @"acr\Content\Data\Database\Main\TrackSelection\DT_TracksVariants";
-    public const string Pacenote = @"acr\Content\Data\Pacenote\Tables\DT_PacenoteHafrenSouthForward";
+    // fork extension: Linux, the paths through PortablePaths.P (were const)
+    public static readonly string Baked = PortablePaths.P(@"acr\Content\Environments\WalesS4HafrenSouth\DataAssets\DA_WalesS4HafrenSouthBakedData");
+    public static readonly string Cell = PortablePaths.P(@"acr\Content\Levels\WalesS4HafrenSouth\_Generated_\22VG0QIP9ATUQI633K86KWPFP");
+    public static readonly string Variants = PortablePaths.P(@"acr\Content\Data\Database\Main\TrackSelection\DT_TracksVariants");
+    public static readonly string Pacenote = PortablePaths.P(@"acr\Content\Data\Pacenote\Tables\DT_PacenoteHafrenSouthForward");
     public static readonly string[] All = [Baked, Cell, Variants, Pacenote];
 
     /// The .uasset or .umap header path under a retoc legacy root.
@@ -133,7 +134,7 @@ internal static class HostPaths
     {
         foreach (var ext in new[] { ".uasset", ".umap" })
         {
-            var p = Path.Combine(root, rel + ext);
+            var p = Path.Combine(root, PortablePaths.P(rel) + ext);   // fork extension: Linux (PortablePaths.P)
             if (File.Exists(p)) return p;
         }
         throw new FileNotFoundException($"{rel} not extracted under {root}");

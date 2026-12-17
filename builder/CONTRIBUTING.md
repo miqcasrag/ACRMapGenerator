@@ -64,7 +64,7 @@ your own installs of *Assetto Corsa Rally* (Steam) and *DiRT Rally 2.0*.
 
    ```powershell
    $env:Path += ";$HOME\.cargo\bin"
-   cargo install --git https://github.com/trumank/retoc retoc_cli --root work\bin
+   cargo install --locked --git https://github.com/trumank/retoc retoc_cli --root work\bin
    ```
 
    The build scripts expect `work\bin\bin\retoc.exe`. retoc fetches the Oodle library it needs

@@ -5,17 +5,36 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 pub const APP_ID: u32 = 3917090;
+#[cfg(windows)]
 pub const DEFAULT_GAME_DIR: &str = r"C:\Program Files (x86)\Steam\steamapps\common\Assetto Corsa Rally";
+
+/// fork extension: Linux. The default Steam library's install: on Linux the first of Steam's usual places that has it.
+pub fn default_game_dir() -> PathBuf {
+    #[cfg(windows)]
+    {
+        PathBuf::from(DEFAULT_GAME_DIR)
+    }
+    #[cfg(not(windows))]
+    {
+        let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
+        let game = Path::new("steamapps").join("common").join("Assetto Corsa Rally");
+        let roots = [
+            home.join(".local/share/Steam"),
+            home.join(".steam/steam"),
+            home.join(".var/app/com.valvesoftware.Steam/.local/share/Steam"),
+        ];
+        roots.iter().map(|r| r.join(&game)).find(|g| g.is_dir()).unwrap_or_else(|| roots[0].join(&game))
+    }
+}
 
 /// `--game`, else `ACR_GAME_DIR`, else the default Steam library path.
 pub fn game_dir(arg: Option<PathBuf>) -> PathBuf {
-    arg.or_else(|| std::env::var_os("ACR_GAME_DIR").map(PathBuf::from))
-        .unwrap_or_else(|| PathBuf::from(DEFAULT_GAME_DIR))
+    arg.or_else(|| std::env::var_os("ACR_GAME_DIR").map(PathBuf::from)).unwrap_or_else(default_game_dir)
 }
 
 pub fn check_game_dir(game: &Path) -> Result<()> {
     if !game.join("acr").join("Content").join("Paks").is_dir() {
-        bail!("{} does not look like an Assetto Corsa Rally install (no acr\\Content\\Paks)", game.display());
+        bail!("{} does not look like an Assetto Corsa Rally install (no acr/Content/Paks)", game.display());
     }
     Ok(())
 }
@@ -54,24 +73,42 @@ pub fn build_id(game: &Path) -> Result<String> {
 /// Asks Steam to start the game (Steam starts too if needed).
 pub fn launch() -> Result<()> {
     let url = format!("steam://rungameid/{APP_ID}");
+    #[cfg(windows)]
     let status =
         Command::new("cmd").args(["/C", "start", "", &url]).status().context("starting the game through Steam")?;
+    #[cfg(not(windows))]
+    let status = Command::new("xdg-open")
+        .arg(&url)
+        .status()
+        .or_else(|_| Command::new("steam").arg(&url).status())
+        .context("starting the game through Steam (xdg-open / steam)")?;
     if !status.success() {
         bail!("`start {url}` failed ({status})");
     }
     Ok(())
 }
 
-/// Asks the game to close (WM_CLOSE through `taskkill` without `/F`); with `force`, terminates it.
+/// Asks the game to close (WM_CLOSE through `taskkill` without `/F`; SIGTERM on Linux); with
+/// `force`, terminates it.
 pub fn close(pid: u32, force: bool) -> Result<()> {
-    let mut cmd = Command::new("taskkill");
-    cmd.args(["/PID", &pid.to_string()]);
-    if force {
-        cmd.arg("/F");
-    }
-    let out = cmd.output().context("running taskkill")?;
+    #[cfg(windows)]
+    let (mut cmd, what) = {
+        let mut c = Command::new("taskkill");
+        c.args(["/PID", &pid.to_string()]);
+        if force {
+            c.arg("/F");
+        }
+        (c, "taskkill")
+    };
+    #[cfg(not(windows))]
+    let (mut cmd, what) = {
+        let mut c = Command::new("kill");
+        c.args([if force { "-KILL" } else { "-TERM" }, &pid.to_string()]);
+        (c, "kill")
+    };
+    let out = cmd.output().with_context(|| format!("running {what}"))?;
     if !out.status.success() {
-        bail!("taskkill /PID {pid}{}: {}", if force { " /F" } else { "" }, String::from_utf8_lossy(&out.stderr).trim());
+        bail!("{what} {pid}{}: {}", if force { " (force)" } else { "" }, String::from_utf8_lossy(&out.stderr).trim());
     }
     Ok(())
 }

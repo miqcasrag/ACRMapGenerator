@@ -376,7 +376,7 @@ internal static class ServicePark
         }
         if (!terrainHidden) throw new InvalidDataException($"{park}: no terrain tile to hide");
         report["park_hidden"] = parkHidden;
-        SaveWithSidecars(parkPkg, parkSrc, Path.Combine(outRoot, $@"acr\Content\Levels\{park}.umap"));
+        SaveWithSidecars(parkPkg, parkSrc, Path.Combine(outRoot, PortablePaths.P($@"acr\Content\Levels\{park}.umap")));   // fork extension: Linux (PortablePaths.P)
 
         // ---- persistent level
         var dest = Path.Combine(outRoot, Scenery.Persistent + ".umap");

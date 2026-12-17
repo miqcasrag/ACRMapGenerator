@@ -165,7 +165,136 @@ mod imp {
     }
 }
 
-#[cfg(not(windows))]
+// fork extension: Linux (the game under Proton), with srwlock_fns_in / pe_export below
+#[cfg(target_os = "linux")]
+mod imp {
+    //! Linux (the game under Proton/Wine is an ordinary Linux process): /proc/<pid>/mem opened read-only,
+    //! the PE images Wine mapped from /proc/<pid>/maps. Reading another process's memory needs the
+    //! same permission as ptrace (same user, and kernel.yama.ptrace_scope 0, or CAP_SYS_PTRACE).
+    use super::*;
+    use std::fs::File;
+    use std::os::unix::fs::FileExt;
+
+    fn name_of(pid: &str) -> Option<String> {
+        // Wine puts the Windows command line in argv: argv[0] is the exe's Windows path
+        let cmd = std::fs::read(format!("/proc/{pid}/cmdline")).ok()?;
+        let argv0 = String::from_utf8_lossy(cmd.split(|&b| b == 0).next().unwrap_or(&[])).to_string();
+        let base = argv0.rsplit(['\\', '/']).next().unwrap_or("").trim().to_string();
+        if base.is_empty() {
+            std::fs::read_to_string(format!("/proc/{pid}/comm")).ok().map(|c| c.trim().to_string())
+        } else {
+            Some(base)
+        }
+    }
+
+    pub fn list_processes() -> Result<Vec<ProcessEntry>> {
+        let mut out = Vec::new();
+        for e in std::fs::read_dir("/proc")?.flatten() {
+            let f = e.file_name();
+            let Some(pid) = f.to_str().filter(|s| s.bytes().all(|b| b.is_ascii_digit())) else {
+                continue;
+            };
+            let Ok(n) = pid.parse::<u32>() else { continue };
+            if let Some(name) = name_of(pid) {
+                out.push(ProcessEntry { pid: n, name });
+            }
+            // the kernel's short name too (Wine sets it to the exe name)
+            if let Ok(comm) = std::fs::read_to_string(format!("/proc/{pid}/comm")) {
+                out.push(ProcessEntry { pid: n, name: comm.trim().to_string() });
+            }
+        }
+        Ok(out)
+    }
+
+    pub struct RemoteProcess {
+        mem: File,
+        pub pid: u32,
+    }
+
+    impl RemoteProcess {
+        pub fn open(pid: u32) -> Result<Self> {
+            match File::open(format!("/proc/{pid}/mem")) {
+                Ok(mem) => Ok(Self { mem, pid }),
+                Err(e) if matches!(e.raw_os_error(), Some(1) | Some(13)) => {
+                    let scope = std::fs::read_to_string("/proc/sys/kernel/yama/ptrace_scope")
+                        .map(|s| s.trim().to_string())
+                        .unwrap_or_else(|_| "?".into());
+                    bail!(
+                        "reading the memory of pid {pid} is not allowed ({e}); kernel.yama.ptrace_scope is {scope}. \
+                         Allow it until the next reboot with `sudo sysctl kernel.yama.ptrace_scope=0` and run again"
+                    )
+                }
+                Err(e) => bail!("opening /proc/{pid}/mem: {e}"),
+            }
+        }
+
+        pub fn is_alive(&self) -> bool {
+            std::fs::read_to_string(format!("/proc/{}/stat", self.pid))
+                .ok()
+                .and_then(|s| s.rsplit_once(") ").map(|(_, rest)| !rest.starts_with('Z') && !rest.starts_with('X')))
+                .unwrap_or(false)
+        }
+
+        /// Each PE image Wine mapped from a file: its lowest mapping at file offset 0 that starts with "MZ".
+        pub fn modules(&self) -> Result<Vec<ModuleEntry>> {
+            let maps = std::fs::read_to_string(format!("/proc/{}/maps", self.pid))?;
+            let mut found: HashMap<String, ModuleEntry> = HashMap::new();
+            for line in maps.lines() {
+                let mut f = line.split_whitespace();
+                let (Some(range), Some(_perms), Some(offset), Some(_dev), Some(_inode)) =
+                    (f.next(), f.next(), f.next(), f.next(), f.next())
+                else {
+                    continue;
+                };
+                let path = f.collect::<Vec<_>>().join(" ");
+                let path = path.strip_suffix(" (deleted)").unwrap_or(&path);
+                let name = path.rsplit('/').next().unwrap_or("");
+                let lower = name.to_ascii_lowercase();
+                if !(lower.ends_with(".exe") || lower.ends_with(".dll")) || u64::from_str_radix(offset, 16) != Ok(0) {
+                    continue;
+                }
+                let Some(base) = range.split('-').next().and_then(|a| usize::from_str_radix(a, 16).ok()) else {
+                    continue;
+                };
+                if found.get(&lower).is_some_and(|m| m.base <= base) {
+                    continue;
+                }
+                let mut mz = [0u8; 2];
+                if self.read(base, &mut mz) && &mz == b"MZ" {
+                    found.insert(lower, ModuleEntry { name: name.to_string(), base });
+                }
+            }
+            if found.is_empty() {
+                bail!("no PE modules mapped in pid {} (yet)", self.pid);
+            }
+            Ok(found.into_values().collect())
+        }
+
+        pub fn read(&self, addr: usize, buf: &mut [u8]) -> bool {
+            if buf.is_empty() {
+                return true;
+            }
+            if addr.checked_add(buf.len()).is_none() {
+                return false;
+            }
+            let mut done = 0usize;
+            while done < buf.len() {
+                match self.mem.read_at(&mut buf[done..], (addr + done) as u64) {
+                    Ok(0) | Err(_) => return false,
+                    Ok(n) => done += n,
+                }
+            }
+            true
+        }
+    }
+
+    /// Not known without the target: see `srwlock_fns_in`, which reads them from its export tables.
+    pub fn srwlock_fns() -> Vec<usize> {
+        Vec::new()
+    }
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 mod imp {
     use super::*;
     pub struct RemoteProcess {
@@ -173,20 +302,20 @@ mod imp {
     }
     impl RemoteProcess {
         pub fn open(_pid: u32) -> Result<Self> {
-            bail!("acr-mappings only supports Windows")
+            bail!("acr-mappings supports Windows and Linux only")
         }
         pub fn is_alive(&self) -> bool {
             false
         }
         pub fn modules(&self) -> Result<Vec<ModuleEntry>> {
-            bail!("acr-mappings only supports Windows")
+            bail!("acr-mappings supports Windows and Linux only")
         }
         pub fn read(&self, _addr: usize, _buf: &mut [u8]) -> bool {
             false
         }
     }
     pub fn list_processes() -> Result<Vec<ProcessEntry>> {
-        bail!("acr-mappings only supports Windows")
+        bail!("acr-mappings supports Windows and Linux only")
     }
     pub fn srwlock_fns() -> Vec<usize> {
         Vec::new()
@@ -195,9 +324,83 @@ mod imp {
 
 pub use imp::{list_processes, srwlock_fns, RemoteProcess};
 
-/// Pids of processes named `name` (case-insensitive).
+/// Pids of processes named `name` (case-insensitive), each once.
 pub fn find_pids(name: &str) -> Result<Vec<u32>> {
-    Ok(list_processes()?.into_iter().filter(|p| p.name.eq_ignore_ascii_case(name)).map(|p| p.pid).collect())
+    let mut pids: Vec<u32> =
+        list_processes()?.into_iter().filter(|p| p.name.eq_ignore_ascii_case(name)).map(|p| p.pid).collect();
+    pids.sort_unstable();
+    pids.dedup();
+    Ok(pids)
+}
+
+/// `InitializeSRWLock` / `RtlInitializeSRWLock` as the target process sees them. On Windows the
+/// system DLLs share their base across processes, so this process's own addresses; elsewhere (Wine
+/// under Linux) they are read from the export tables of the target's own DLLs.
+pub fn srwlock_fns_in(mem: &dyn Memory, modules: &[ModuleEntry]) -> Vec<usize> {
+    if cfg!(windows) {
+        return srwlock_fns();
+    }
+    let mut out = Vec::new();
+    for (module, func) in [
+        ("kernel32.dll", "InitializeSRWLock"),
+        ("kernelbase.dll", "InitializeSRWLock"),
+        ("ntdll.dll", "RtlInitializeSRWLock"),
+    ] {
+        if let Some(m) = modules.iter().find(|m| m.name.eq_ignore_ascii_case(module)) {
+            if let Some(a) = pe_export(mem, m.base, func) {
+                out.push(a);
+            }
+        }
+    }
+    out
+}
+
+/// Address of the export `func` of the PE image at `base` (None if missing or a forwarder).
+pub fn pe_export(mem: &dyn Memory, base: usize, func: &str) -> Option<usize> {
+    let u32_at = |a: usize| -> Option<u32> {
+        let mut b = [0u8; 4];
+        mem.read(a, &mut b).then(|| u32::from_le_bytes(b))
+    };
+    let u16_at = |a: usize| -> Option<u16> {
+        let mut b = [0u8; 2];
+        mem.read(a, &mut b).then(|| u16::from_le_bytes(b))
+    };
+    if u16_at(base)? != 0x5A4D {
+        return None;
+    }
+    let nt = base + u32_at(base + 0x3C)? as usize;
+    if u32_at(nt)? != 0x4550 {
+        return None;
+    }
+    let opt = nt + 24;
+    let dirs = match u16_at(opt)? {
+        0x20B => opt + 112, // PE32+
+        0x10B => opt + 96,  // PE32
+        _ => return None,
+    };
+    let (dir_rva, dir_size) = (u32_at(dirs)? as usize, u32_at(dirs + 4)? as usize);
+    if dir_rva == 0 {
+        return None;
+    }
+    let dir = base + dir_rva;
+    let n_names = u32_at(dir + 0x18)? as usize;
+    let (funcs, names, ords) =
+        (base + u32_at(dir + 0x1C)? as usize, base + u32_at(dir + 0x20)? as usize, base + u32_at(dir + 0x24)? as usize);
+    let want = func.as_bytes();
+    for i in 0..n_names.min(1 << 16) {
+        let name_at = base + u32_at(names + 4 * i)? as usize;
+        let mut buf = vec![0u8; want.len() + 1];
+        if !mem.read(name_at, &mut buf) || &buf[..want.len()] != want || buf[want.len()] != 0 {
+            continue;
+        }
+        let ord = u16_at(ords + 2 * i)? as usize;
+        let rva = u32_at(funcs + 4 * ord)? as usize;
+        if rva >= dir_rva && rva < dir_rva + dir_size {
+            return None; // forwarder string, not code
+        }
+        return Some(base + rva);
+    }
+    None
 }
 
 /// Adapts the remote process to `acr_ue`'s [`Memory`] with a page cache (reflection walks touch
@@ -319,5 +522,91 @@ mod tests {
         let name = exe.file_name().unwrap().to_string_lossy().into_owned();
         assert!(find_pids(&name).unwrap().contains(&std::process::id()));
         assert!(me.modules().unwrap().iter().any(|m| m.name.eq_ignore_ascii_case("kernel32.dll")));
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod linux_tests {
+    use super::*;
+
+    #[test]
+    fn reads_own_process() {
+        let me = RemoteProcess::open(std::process::id()).unwrap();
+        assert!(me.is_alive());
+        let value: u64 = 0x1122_3344_5566_7788;
+        let mut buf = [0u8; 8];
+        assert!(me.read(&value as *const u64 as usize, &mut buf));
+        assert_eq!(u64::from_le_bytes(buf), value);
+        assert!(!me.read(0x10, &mut buf), "unmapped memory reads as a failure");
+    }
+
+    #[test]
+    fn finds_own_process_once() {
+        let comm = std::fs::read_to_string("/proc/self/comm").unwrap();
+        assert_eq!(find_pids(comm.trim()).unwrap().iter().filter(|&&p| p == std::process::id()).count(), 1);
+    }
+}
+
+#[cfg(test)]
+mod pe_tests {
+    use super::*;
+
+    struct Buf(Vec<u8>, usize);
+    impl Memory for Buf {
+        fn read(&self, addr: usize, buf: &mut [u8]) -> bool {
+            let Some(off) = addr.checked_sub(self.1) else { return false };
+            match self.0.get(off..off + buf.len()) {
+                Some(s) => {
+                    buf.copy_from_slice(s);
+                    true
+                }
+                None => false,
+            }
+        }
+        fn write(&self, _addr: usize, _data: &[u8]) -> bool {
+            false
+        }
+    }
+
+    /// A PE32+ image with exports: RtlInitializeSRWLock (code), InitializeSRWLock (forwarder).
+    fn image(base: usize) -> Buf {
+        let mut b = vec![0u8; 0x2000];
+        let put32 = |b: &mut Vec<u8>, at: usize, v: u32| b[at..at + 4].copy_from_slice(&v.to_le_bytes());
+        b[0..2].copy_from_slice(b"MZ");
+        put32(&mut b, 0x3C, 0x80);
+        put32(&mut b, 0x80, 0x4550);
+        b[0x80 + 24..0x80 + 26].copy_from_slice(&0x20Bu16.to_le_bytes());
+        let dirs = 0x80 + 24 + 112;
+        let (dir, size) = (0x1000usize, 0x200usize);
+        put32(&mut b, dirs, dir as u32);
+        put32(&mut b, dirs + 4, size as u32);
+        put32(&mut b, dir + 0x14, 2);
+        put32(&mut b, dir + 0x18, 2);
+        put32(&mut b, dir + 0x1C, 0x1100);
+        put32(&mut b, dir + 0x20, 0x1110);
+        put32(&mut b, dir + 0x24, 0x1120);
+        put32(&mut b, 0x1100, 0x1800); // ordinal 0: code
+        put32(&mut b, 0x1104, 0x1150); // ordinal 1: inside the export directory = forwarder
+        put32(&mut b, 0x1110, 0x1130);
+        put32(&mut b, 0x1114, 0x1170);
+        b[0x1120..0x1122].copy_from_slice(&0u16.to_le_bytes());
+        b[0x1122..0x1124].copy_from_slice(&1u16.to_le_bytes());
+        b[0x1130..0x1130 + 21].copy_from_slice(b"RtlInitializeSRWLock\0");
+        b[0x1170..0x1170 + 18].copy_from_slice(b"InitializeSRWLock\0");
+        Buf(b, base)
+    }
+
+    #[test]
+    fn export_lookup() {
+        let base = 0x7000_0000;
+        let mem = image(base);
+        assert_eq!(pe_export(&mem, base, "RtlInitializeSRWLock"), Some(base + 0x1800));
+        assert_eq!(pe_export(&mem, base, "InitializeSRWLock"), None, "forwarders are skipped");
+        assert_eq!(pe_export(&mem, base, "Missing"), None);
+        assert_eq!(pe_export(&mem, base, "RtlInitializeSRWLoc"), None, "whole names only");
+        let mods = [ModuleEntry { name: "NTDLL.DLL".into(), base }];
+        if !cfg!(windows) {
+            assert_eq!(srwlock_fns_in(&mem, &mods), vec![base + 0x1800]);
+        }
     }
 }

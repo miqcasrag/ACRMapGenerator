@@ -1,7 +1,7 @@
 //! GObjects / FNamePool resolution in the external game process, through `acr_ue`'s resolvers
 //! (the same code acr-rewind's hook and `acr-probe sig-test` run).
 
-use crate::process::{srwlock_fns, ModuleEntry, PageCache};
+use crate::process::{srwlock_fns_in, ModuleEntry, PageCache};
 use acr_ue::mem::Memory;
 use acr_ue::pattern::Region;
 use acr_ue::pe::ModuleInfo;
@@ -55,7 +55,7 @@ pub fn open_ue<'m>(
         module: &module.info,
         code: module.code.iter().map(|(b, v)| Region { base: *b, bytes: v }).collect(),
         data: module.data.as_ref().map(|(b, v)| Region { base: *b, bytes: v }),
-        srwlock_fns: srwlock_fns(),
+        srwlock_fns: srwlock_fns_in(dmem, modules), // fork extension: Linux (the target's own exports)
         sigs,
     };
     let (gobj, layout) = resolve_gobjects(&scan).map_err(|e| anyhow!("GObjects: {e}"))?;

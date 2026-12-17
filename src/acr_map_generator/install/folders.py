@@ -56,7 +56,21 @@ def require_work() -> Path:
 
 
 def same_drive(a: Path, b: Path) -> bool:
-    return Path(a).resolve().drive.lower() == Path(b).resolve().drive.lower()
+    """Whether hard links between the two are possible: one drive letter on Windows, one file system elsewhere (the
+    nearest existing folder of a path not made yet)."""
+    if os.name == "nt":
+        return Path(a).resolve().drive.lower() == Path(b).resolve().drive.lower()
+
+    def device(p: Path) -> int | None:
+        for q in (Path(p).resolve(), *Path(p).resolve().parents):
+            try:
+                return q.stat().st_dev
+            except OSError:
+                continue
+        return None
+
+    da, db = device(a), device(b)
+    return da is not None and da == db
 
 
 def specs_dir(work: Path | None = None) -> Path:

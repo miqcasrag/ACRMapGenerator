@@ -127,8 +127,12 @@ internal static class Program
 
     internal static DefaultFileProvider Open(Options o)
     {
-        var oodle = Path.Combine(AppContext.BaseDirectory, OodleHelper.OODLE_NAME_CURRENT);
-        OodleHelper.Initialize(OodleFile.Ready(oodle, p => OodleHelper.DownloadOodleDll(ref p!), Console.Error.WriteLine)); // fork extension
+        var oodle = Path.Combine(AppContext.BaseDirectory, OodleHelper.OodleFileName);   // fork extension: Linux, the .so there
+        if (OperatingSystem.IsWindows())
+            oodle = OodleFile.Ready(oodle, p => OodleHelper.DownloadOodleDll(ref p!), Console.Error.WriteLine); // fork extension
+        else if (!File.Exists(oodle) && !OodleHelper.DownloadOodleDll(ref oodle))   // fork extension: Linux (the pinned SHA-256 is the Windows DLL's)
+            throw new InvalidOperationException("could not download the Oodle runtime");
+        OodleHelper.Initialize(oodle);
 
         var paks = Path.Combine(o.Game, "acr", "Content", "Paks");
         var provider = new DefaultFileProvider(paks, SearchOption.TopDirectoryOnly,

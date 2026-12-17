@@ -9,6 +9,10 @@ param(
     [Parameter(Mandatory)][string]$Out
 )
 $ErrorActionPreference = 'Stop'
+if (-not $IsWindows) {   # fork extension: Linux. System.Drawing is Windows-only: the same drawing in Python (Pillow)
+    . (Join-Path $PSScriptRoot 'platform-lib.ps1')
+    exit (Invoke-BuilderPython 'location_logos.py' plates --specs ($Specs -join ';') --out $Out)
+}
 Add-Type -AssemblyName System.Drawing
 New-Item -ItemType Directory -Force $Out | Out-Null
 

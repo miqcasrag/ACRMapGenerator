@@ -163,20 +163,30 @@ def clear_web_cache(storage: Path) -> None:
     import os
     import shutil
 
-    base = storage / "EBWebView" / "Default"
-    for old in base.glob("*.old-*"):  # left over from a run that could not delete them
-        shutil.rmtree(old, ignore_errors=True)
-    for name in ("Cache", "Code Cache", "GPUCache"):
-        d = base / name
-        if not d.exists():
-            continue
-        aside = base / f"{name}.old-{os.getpid()}"
-        try:
-            d.rename(aside)  # fails (nothing changed) while another window has files in it open
-        except OSError:
-            print(f"web cache {name!r} in use by another window: kept")
-            continue
-        shutil.rmtree(aside, ignore_errors=True)
+    for base in (storage / "EBWebView" / "Default", *qt_web_cache()):
+        for old in base.glob("*.old-*"):  # left over from a run that could not delete them
+            shutil.rmtree(old, ignore_errors=True)
+        for name in ("Cache", "Code Cache", "GPUCache"):
+            d = base / name
+            if not d.exists():
+                continue
+            aside = base / f"{name}.old-{os.getpid()}"
+            try:
+                d.rename(aside)  # fails (nothing changed) while another window has files in it open
+            except OSError:
+                print(f"web cache {name!r} in use by another window: kept")
+                continue
+            shutil.rmtree(aside, ignore_errors=True)
+
+
+def qt_web_cache() -> list[Path]:
+    """Off Windows (fork extension: Linux): Qt WebEngine keeps the HTTP cache of pywebview's profile apart from the
+    storage folder, in the cache location named after the program: <XDG cache>/<program>/QtWebEngine/pywebview. Left
+    there, an updated app showed the scripts of the version before."""
+    if sys.platform == "win32":
+        return []
+    cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
+    return [cache / Path(sys.argv[0]).name / "QtWebEngine" / "pywebview"]
 
 
 if __name__ == "__main__":

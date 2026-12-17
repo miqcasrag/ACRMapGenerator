@@ -30,7 +30,7 @@ namespace AcrRef;
 ///   has its own gantries, and the spectators' baked places are fitted to Hafren's ground.
 internal static class Marshals
 {
-    const string Cells = @"acr\Content\Levels\WalesS4HafrenSouth\_Generated_\";
+    static readonly string Cells = PortablePaths.P(@"acr\Content\Levels\WalesS4HafrenSouth\_Generated_\");   // fork extension: Linux (PortablePaths.P)
     const string World = "WalesS4HafrenSouth";   // the level's package (/Game/Levels/<World>) and its World object, in the cells too
     /// The copies' names and, per copy, its host cell, the gameplay cell's markers its actors can belong to, and whether
     /// it is the stop's: its marshals stand on the road, the one who stops the car at the middle of it and the rest
@@ -53,7 +53,7 @@ internal static class Marshals
     const double MaxTiltDeg = 2;       // people stand upright, whatever the ground's slope (Hafren's lean up to 5.7)
     const double EndMarginM = 3;      // no actor or trigger nearer than this to the ends of the road's line
 
-    static string LevelFile(string name) => $@"acr\Content\Levels\{World}\{name}";
+    static string LevelFile(string name) => PortablePaths.P($@"acr\Content\Levels\{World}\{name}");   // fork extension: Linux (PortablePaths.P)
     static bool IsStopper(string cls) => cls.StartsWith("BC_StopMarshal");   // the one who stops the car at the stop
     static bool IsMarshal(string cls) => cls.StartsWith("BC_Marshal") || IsStopper(cls);
 

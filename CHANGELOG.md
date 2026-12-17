@@ -9,6 +9,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Install on Linux** (7 · Install), with the game through Steam's Proton: the builder runs natively, with
+  PowerShell 7, the .NET SDK 10 and retoc / acr-mappings built for Linux. The checklist finds the game in the Linux
+  Steam libraries (also Flatpak's) and gives Linux install commands instead of winget; acr-mappings reads the game
+  under Proton (it needs `kernel.yama.ptrace_scope` 0 for that one step); the menu logos are drawn with Pillow, as
+  System.Drawing is Windows-only. The window's cached page files (Qt WebEngine keeps them apart) are
+  cleared at start too, so an update shows its own scripts. Not yet tried against the game on Linux end to end. On
+  Windows nothing changes.
 - **Crests and jumps in the automatic calls** (4 · Pacenotes): found from the road's heights and the speed a car has
   there, "right 4, over crest" in a corner and "crest", "jump, maybe" or "jump" on a straight. They can be changed,
   moved and removed as any call; words chosen by hand stay, and nothing is added near a crest called by hand. Calls

@@ -200,6 +200,13 @@ pwsh -File scripts\install-ir-stages.ps1 -Prefix zz_acrmg                       
 pwsh -File scripts\install-ir-stages.ps1 -Prefix zz_acrmg -Check                                      # still current?
 ```
 
+**On Linux** (the game through Steam's Proton) the builder runs natively: PowerShell 7 (`pwsh`), the .NET SDK 10 and
+Rust from your distribution or their installers, retoc and acr-mappings built with `cargo` as above (native Linux tools,
+no `.exe`), the work folder on the same file system as the game's Steam library. Reading the mappings starts the game
+through Steam and reads its memory like a debugger would: when `kernel.yama.ptrace_scope` is above 0 (Ubuntu, Arch),
+allow it for that one step with `sudo sysctl kernel.yama.ptrace_scope=0` (back to the default at the next reboot). The
+menu logos are drawn with Pillow there (`builder/scripts/location_logos.py`), as System.Drawing is Windows-only.
+
 Stages from this tool are packed as `zz_acrmg_*` under `/Game/AcrMg`. Menu name, location, country flag, surface,
 length, logo and the route/elevation images come from the IR's `stage.json`. Install stacks ACRMG's menu tables on
 top of every other installed stage mod (e.g. Sando, Thiérache); run it again after adding, updating or removing

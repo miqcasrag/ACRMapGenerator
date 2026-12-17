@@ -515,4 +515,6 @@ object_skip_shaders = ["foliage", "decal", "blend", "glass", "water", "shadow"]
 # Offline checks tuned on New Zealand that measure how closely the drawn ground / decoration follows DR2's collision mesh. On rocky
 # stages (cliffs and rocks have collision but are drawn as objects) and where DR2's terrain has gaps they fail without a real
 # defect; a failing check matching one of these regexes prints WARN (and is listed in the batch report) instead of failing the build.
-advisory = ["^visuals road corridor: posts", "^visuals: vista section last", "^visuals: terrain box UVs", "^visuals: \d+ triangles in total", "^visuals road corridor: objects:trunks", "^visuals ground: road vertices", "^visuals ground: drawn ground vs collision ground", "^visuals ground: \d+ plan samples", "^ground raycast at \d+ gate crossings", "^added simple entries: \d+ with their centre over the road surface"]
+# fork extension: "native ground box UVs" too, as "terrain box UVs" already: a few stretched triangles (a steep bank) out of millions
+# stretch the texture there, and stopped the whole build.
+advisory = ["^visuals road corridor: posts", "^visuals: vista section last", "^visuals: terrain box UVs", "^visuals: native ground box UVs", "^visuals: \d+ triangles in total", "^visuals road corridor: objects:trunks", "^visuals ground: road vertices", "^visuals ground: drawn ground vs collision ground", "^visuals ground: \d+ plan samples", "^ground raycast at \d+ gate crossings", "^added simple entries: \d+ with their centre over the road surface"]

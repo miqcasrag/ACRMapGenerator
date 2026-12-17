@@ -25,7 +25,7 @@
 param(
     [string[]]$Stages,
     [string]$Prefix = $(if ($env:ACRXS_PREFIX) { $env:ACRXS_PREFIX } else { 'zz_acrmg' }),
-    [string]$Game = $(if ($env:ACR_GAME_DIR) { $env:ACR_GAME_DIR } else { 'C:\Program Files (x86)\Steam\steamapps\common\Assetto Corsa Rally' }),
+    [string]$Game = $env:ACR_GAME_DIR,   # default: the game in the default Steam library (platform-lib.ps1)
     [string]$Retoc,
     [switch]$Check,
     [switch]$Uninstall,
@@ -34,9 +34,11 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
+. (Join-Path $PSScriptRoot 'platform-lib.ps1')
+if (-not $Game) { $Game = Get-DefaultGameDir }
 $workRoot = if ($env:ACRXS_WORK) { $env:ACRXS_WORK } else { Join-Path $root 'work' }   # ACRXS_WORK: work folder elsewhere (on the game's drive)
 if ($Prefix -notmatch '^[a-z][a-z0-9_]*$') { throw "-Prefix must be lowercase letters, digits and _: $Prefix" }
-if (-not $Retoc) { $Retoc = Join-Path $workRoot 'bin\bin\retoc.exe' }
+if (-not $Retoc) { $Retoc = Join-Path $workRoot "bin\bin\retoc$ExeSuffix" }
 if (-not (Test-Path $Retoc)) { throw "retoc not found at $Retoc" }
 if (-not $Stages) { $Stages = @(Join-Path $workRoot 'acr\specs-ir') }
 $Stages = @($Stages | % { $_ -split ',' } | ? { $_ })
@@ -48,7 +50,7 @@ $mods = if ($DryRun) { Join-Path $installDir 'dry-run-mods' } else { Join-Path $
 $statePath = Join-Path $installDir 'state.json'
 $work = Join-Path $workRoot 'acr\additive'
 $dist = Join-Path $work 'dist'
-$tool = Join-Path $workRoot 'bin\acr-additive\acr-additive.exe'
+$tool = Join-Path $workRoot "bin\acr-additive\acr-additive$ExeSuffix"
 New-Item -ItemType Directory -Force $installDir | Out-Null
 
 function Run([string]$exe) {
@@ -156,7 +158,7 @@ function Get-OurRowsIn($registry, [string[]]$roots) {
 
 function Assert-GameClosed {
     if ($DryRun) { return }
-    if (Get-Process -Name 'acr', 'acr-Win64-Shipping' -ErrorAction SilentlyContinue) { throw 'Assetto Corsa Rally is running: close it first' }
+    if (Get-Process -Name $GameProcessNames -ErrorAction SilentlyContinue) { throw 'Assetto Corsa Rally is running: close it first' }
 }
 
 # ---------------------------------------------------------------- check
@@ -215,8 +217,8 @@ if ($Uninstall) {
 
 # ---------------------------------------------------------------- install
 Assert-GameClosed
-if (-not $env:ACR_USMAP -and -not (Test-Path 'C:\Dumper-7\5.6.1-0+UE5-acr\Mappings\5.6.1-0+UE5-acr.usmap')) {
-    $usmap = & (Join-Path $workRoot 'bin\bin\acr-mappings.exe') path --game $Game 2>$null
+if (-not $env:ACR_USMAP -and -not ($IsWindows -and (Test-Path 'C:\Dumper-7\5.6.1-0+UE5-acr\Mappings\5.6.1-0+UE5-acr.usmap'))) {
+    $usmap = & (Join-Path $workRoot "bin\bin\acr-mappings$ExeSuffix") path --game $Game 2>$null
     if ($LASTEXITCODE -eq 0 -and $usmap) { $env:ACR_USMAP = ($usmap | Select-Object -Last 1).Trim() }
 }
 $env:ACR_GAME_DIR = $Game
@@ -243,19 +245,19 @@ $vanillaLegacy = Join-Path $work 'legacy'
 if (-not (Test-Path (Join-Path $vanillaLegacy 'acr\Content\Data\Database\Main'))) { throw "no vanilla tables in $vanillaLegacy - run mods\additive\build.ps1 first" }
 $base = Join-Path $installDir 'base'
 Remove-Item -Recurse -Force $base -ErrorAction SilentlyContinue
-& robocopy (Join-Path $vanillaLegacy 'acr\Content\Data\Database\Main') (Join-Path $base 'acr\Content\Data\Database\Main') /E /NFL /NDL /NJH /NJS /nc /ns /np | Out-Null
-if ($LASTEXITCODE -ge 8) { throw 'copying the vanilla tables failed' }
+Copy-TreeContent (Join-Path $vanillaLegacy 'acr\Content\Data\Database\Main') (Join-Path $base 'acr\Content\Data\Database\Main')
 foreach ($g in @($Tables | ? { $winners[$_] } | Group-Object { $winners[$_].Name })) {
     $r = $winners[$g.Group[0]]
     $tmp = Join-Path $installDir "extract\$($r.Name)"
     Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
-    New-Item -ItemType Directory -Force "$tmp\in" | Out-Null
-    Get-ChildItem $paksDir -File -Filter 'global.*' | % { New-Item -ItemType HardLink -Path (Join-Path "$tmp\in" $_.Name) -Target $_.FullName | Out-Null }
-    Get-ChildItem (Split-Path $r.Utoc) -File -Filter "$($r.Name).*" | % { New-Item -ItemType HardLink -Path (Join-Path "$tmp\in" $_.Name) -Target $_.FullName | Out-Null }
-    Run $Retoc to-legacy --version UE5_6 --no-shaders @($g.Group | % { '--filter'; "Data/Database/Main/$_" }) "$tmp\in" "$tmp\out"
+    $tmpIn, $tmpOut = (Join-Path $tmp 'in'), (Join-Path $tmp 'out')
+    New-Item -ItemType Directory -Force $tmpIn | Out-Null
+    Get-ChildItem $paksDir -File -Filter 'global.*' | % { New-Item -ItemType HardLink -Path (Join-Path $tmpIn $_.Name) -Target $_.FullName | Out-Null }
+    Get-ChildItem (Split-Path $r.Utoc) -File -Filter "$($r.Name).*" | % { New-Item -ItemType HardLink -Path (Join-Path $tmpIn $_.Name) -Target $_.FullName | Out-Null }
+    Run $Retoc to-legacy --version UE5_6 --no-shaders @($g.Group | % { '--filter'; "Data/Database/Main/$_" }) $tmpIn $tmpOut
     foreach ($t in $g.Group) {
         foreach ($ext in '.uasset', '.uexp') {
-            $src = Join-Path "$tmp\out" ("acr\Content\Data\Database\Main\$t$ext" -replace '/', '\')
+            $src = Join-Path $tmpOut ("acr\Content\Data\Database\Main\$t$ext" -replace '/', '\')
             if (-not (Test-Path $src)) { throw "$($r.Name): $t$ext not extracted" }
             Copy-Item $src (Join-Path $base ("acr\Content\Data\Database\Main\$t$ext" -replace '/', '\')) -Force
         }
@@ -291,7 +293,7 @@ New-Item -ItemType Directory -Force $mods | Out-Null
 Get-ChildItem $mods -File -Filter "${Prefix}_*" | Remove-Item -Force
 $files = @(Get-ChildItem $dist -File -Filter "$regName.*")
 foreach ($s in $specs) { $files += Get-ChildItem $dist -File -Filter "${Prefix}_s_$($s.Spec.Id.ToLowerInvariant())_P.*" }
-$sameVolume = (Split-Path -Qualifier (Resolve-Path $dist).Path) -eq (Split-Path -Qualifier (Resolve-Path $mods).Path)
+$sameVolume = Test-SameVolume $dist $mods
 $mode = 'copied'
 if ($sameVolume -and -not $Copy) {
     $mode = 'hard-linked'

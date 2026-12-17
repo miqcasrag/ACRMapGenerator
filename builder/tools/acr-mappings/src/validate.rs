@@ -6,9 +6,13 @@ use anyhow::{bail, Context, Result};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+#[cfg(windows)]
 const TOOL_NAMES: [&str; 2] = ["acr-additive.exe", "AcrAdditive.exe"];
+// fork extension: Linux (no .exe)
+#[cfg(not(windows))]
+const TOOL_NAMES: [&str; 2] = ["acr-additive", "AcrAdditive"];
 
-/// `--tool`, else `ACR_ADDITIVE`, else `work/bin/acr-additive/acr-additive.exe` in the current
+/// `--tool`, else `ACR_ADDITIVE`, else `work/bin/acr-additive/acr-additive(.exe)` in the current
 /// directory or any parent, else next to this executable.
 pub fn find_tool(arg: Option<PathBuf>) -> Result<PathBuf> {
     if let Some(p) = arg.or_else(|| std::env::var_os("ACR_ADDITIVE").map(PathBuf::from)) {
