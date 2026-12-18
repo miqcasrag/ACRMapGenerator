@@ -220,6 +220,7 @@ internal static class ServicePark
     internal static JsonObject FlattenGround(Pad pad, IList<ProcMesh.Section> sections, JsonArray names)
     {
         var rep = new JsonObject();
+        var ground = new List<(ProcMesh.Section s, string name, bool[] moved)>();
         for (int si = 0; si < sections.Count && si < names.Count; si++)
         {
             var name = names[si]!.GetValue<string>();
@@ -237,25 +238,38 @@ internal static class ServicePark
                 s.Pos[i] = new Vector3(p.X, p.Y, (float)(nz * 100));
                 moved[i] = true; n++;
             }
-            if (n == 0) continue;
-            // normals of every vertex of a triangle that has a moved vertex: area-weighted up-facing face normals
-            var acc = new Vector3[s.Pos.Count];
-            var touched = new bool[s.Pos.Count];
-            for (int t = 0; t + 2 < s.Idx.Count; t += 3)
+            ground.Add((s, name, moved));
+            if (n > 0) rep[name] = $"{n} vertices, cut up to {maxCut:0.#} m, fill up to {maxFill:0.#} m";
+        }
+        foreach (var part in ground.GroupBy(x => x.name == "vista"))
+        {
+            // normals of every vertex of a triangle that has a moved vertex: area-weighted up-facing face normals. Fork extension:
+            // over all the ground's sections together, or the light breaks where two of its textures meet (NativeGround.Weld)
+            var sum = new Dictionary<Vector3, Vector3>();
+            foreach (var (s, _, moved) in part.Where(x => rep.ContainsKey(x.name)))
+                for (int t = 0; t + 2 < s.Idx.Count; t += 3)
+                    if (moved[s.Idx[t]] || moved[s.Idx[t + 1]] || moved[s.Idx[t + 2]])
+                        for (int k = 0; k < 3; k++) sum[s.Pos[(int)s.Idx[t + k]]] = Vector3.Zero;
+            if (sum.Count == 0) continue;
+            var touched = part.Select(x => (x.s, x.name, x.moved, at: x.s.Pos.ConvertAll(sum.ContainsKey))).Where(x => x.at.Contains(true)).ToList();
+            foreach (var (s, _, _, at) in touched)
+                for (int t = 0; t + 2 < s.Idx.Count; t += 3)
+                {
+                    int a = (int)s.Idx[t], b = (int)s.Idx[t + 1], c = (int)s.Idx[t + 2];
+                    if (!(at[a] || at[b] || at[c])) continue;
+                    var cr = Vector3.Cross(s.Pos[b] - s.Pos[a], s.Pos[c] - s.Pos[a]);
+                    if (cr.Z < 0) cr = -cr;
+                    foreach (int v in (ReadOnlySpan<int>)[a, b, c]) if (at[v]) sum[s.Pos[v]] += cr;
+                }
+            foreach (var (s, name, moved, at) in touched)
             {
-                int a = (int)s.Idx[t], b = (int)s.Idx[t + 1], c = (int)s.Idx[t + 2];
-                var cr = Vector3.Cross(s.Pos[b] - s.Pos[a], s.Pos[c] - s.Pos[a]);
-                if (cr.Z < 0) cr = -cr;
-                acc[a] += cr; acc[b] += cr; acc[c] += cr;
-                if (moved[a] || moved[b] || moved[c]) touched[a] = touched[b] = touched[c] = true;
+                for (int i = 0; i < s.Pos.Count; i++)
+                    if (at[i] && i < s.Nrm.Count) s.Nrm[i] = sum[s.Pos[i]] is var v && v != Vector3.Zero ? Vector3.Normalize(v) : Vector3.UnitZ;
+                var reproj = rep.ContainsKey(name) ? NativeGround.ReprojectBox(s, moved) : null;   // fork extension: box UVs on the moved triangles' new planes (NativeGround.Reproject.cs)
+                if (s.TanFlip.Count == s.Pos.Count && s.Tan.Count == s.Pos.Count) NativeGround.BoxTangents(s);   // fork extension: a relief section's tangents follow its box UVs again (NativeGround.Relief.cs)
+                else if (s.Tan.Count > 0) s.Tan.Clear();   // derived from the normals when empty
+                if (reproj is not null) rep[name] = $"{rep[name]}; {reproj}";   // fork extension: what ReprojectBox did (NativeGround.Reproject.cs)
             }
-            for (int i = 0; i < s.Pos.Count; i++)
-                if (touched[i] && i < s.Nrm.Count) s.Nrm[i] = acc[i] == Vector3.Zero ? Vector3.UnitZ : Vector3.Normalize(acc[i]);
-            var reproj = NativeGround.ReprojectBox(s, moved);   // fork extension: box UVs on the moved triangles' new planes (NativeGround.Reproject.cs)
-            if (s.TanFlip.Count == s.Pos.Count && s.Tan.Count == s.Pos.Count) NativeGround.BoxTangents(s);   // fork extension: a relief section's tangents follow its box UVs again (NativeGround.Relief.cs)
-            else if (s.Tan.Count > 0) s.Tan.Clear();   // derived from the normals when empty
-            rep[name] = $"{n} vertices, cut up to {maxCut:0.#} m, fill up to {maxFill:0.#} m";
-            if (reproj is not null) rep[name] = $"{rep[name]}; {reproj}";   // fork extension: what ReprojectBox did (NativeGround.Reproject.cs)
         }
         return rep;
     }

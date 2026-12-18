@@ -303,6 +303,36 @@ internal sealed partial class Dr2Materials   // fork extension: partial (DropIn.
         return _mics[name] = path;
     }
 
+    /// fork extension (RoadSoil): a copy of one of the game's gravel roads (soil_mic_template) with other textures in its three layers
+    /// and its parameters set as given (as many components as given). One of them may be another layer's in the template
+    /// (soil_mic_textures), so the places are looked up before any is changed.
+    public string SoilMic(string name, IReadOnlyList<(string Colour, NativeGround.ReliefMaps Maps)> layers, IEnumerable<KeyValuePair<string, float[]>> values)
+    {
+        if (_mics.TryGetValue(name, out var known)) return known;
+        var tpl = _cfg.Str("dr2_textures", "soil_mic_template");
+        if (!File.Exists(LegacyFile(tpl))) throw new FileNotFoundException($"{name}: no {LegacyFile(tpl)}: a dirt road is a copy of {tpl}, which mods/additive/build.ps1 takes from the installed game");
+        var pkg = new LegacyPackage(LegacyFile(tpl));
+        var path = $"{_root}/Mat/MI_{Clean(name)}";
+        string Obj(string p) => p[(p.LastIndexOf('/') + 1)..];
+        int Find(string n) => pkg.FindName(n) is var i and >= 0 ? i : throw new InvalidDataException($"{tpl}: name {n} not found");
+        var places = new Dictionary<int, string>();
+        foreach (var (old, to) in _cfg.Arr("dr2_textures", "soil_mic_textures").Cast<string>().Zip(layers))
+        {
+            var stem = old[..(old.LastIndexOf('_') + 1)];
+            foreach (var (a, b) in new[] { (old, to.Colour), (stem + "L", to.Maps.Orm), (stem + "N", to.Maps.Normal) }) { places.Add(Find(a), b); places.Add(Find(Obj(a)), Obj(b)); }
+        }
+        if (places.Count != 18 || places.Values.Distinct().Count() != 18 || places.Values.Any(to => pkg.FindName(to) is var j and >= 0 && !places.ContainsKey(j)))
+            throw new InvalidDataException($"{name}: three different textures that {tpl} has in no other place are needed, not {string.Join(", ", layers.Select(l => l.Colour))}");
+        foreach (var (i, to) in places) pkg.RenameName(i, to);
+        foreach (var (p, v) in values) SetParameter(pkg, tpl, p, v);
+        pkg.RenameName(Find(pkg.ExportName(0)), Obj(path));
+        pkg.RenameName(Find(pkg.PackageName), path);
+        pkg.SetPackageName(path);
+        pkg.SaveTo(Path.Combine(_outRoot, "acr", "Content", path["/Game/".Length..].Replace('/', Path.DirectorySeparatorChar) + ".uasset"));
+        Log.Add($"{path}: {tpl} with {string.Join(", ", layers.Select(l => l.Colour))}");
+        return _mics[name] = path;
+    }
+
     /// A parameter's value in a material instance's export data: its name, association 2 (global), index -1, the value.
     static void SetParameter(LegacyPackage pkg, string tpl, string parameter, params float[] value)
     {

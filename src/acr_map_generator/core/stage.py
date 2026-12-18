@@ -48,6 +48,7 @@ from .curve import arc_length
 from .files import read_line
 from .planting import PlantingConfig
 from .rally import RallyConfig
+from .replay import ReplayConfig
 from .surfaces import (  # noqa: F401  ROAD_AUTO: re-exported (the app reads it from here)
     CATEGORIES,
     LOOK_SURFACES,
@@ -534,7 +535,10 @@ class ExportConfig(_Strict):
 
 # The road's looks (core/surfaces.py ROAD_LOOKS): each surface stretch picks one ([route] look, [[route.surfaces]]
 # look); [install] road_look (one per kind, for the whole stage) is only read, as the default of stretches without one.
-RoadLook = Literal["auto", "montecarlo", "alsace", "alsace_dark", "greece", "wales", "elatia", "vargasen"]
+RoadLook = Literal[
+    "auto", "montecarlo", "alsace", "alsace_dark", "greece", "wales", "elatia", "dirt", "dirt_stony", "dirt_dark",
+    "dirt_red", "vargasen",
+]  # fmt: skip
 
 
 def road_looks_of(value) -> dict[str, str]:
@@ -565,10 +569,10 @@ def road_looks_of(value) -> dict[str, str]:
 
 
 class InstallConfig(_Strict):
-    """[install]: how the builder makes the stage's mod (the app's 7 · Install)."""
+    """[install]: how the builder makes the stage's mod (the app's 8 · Install)."""
 
     # the road's look in the game per surface kind, { Tarmac = "alsace_dark", Gravel = "wales" } (ROAD_LOOKS; a kind
-    # left out: the builder's own); the same values in 2 · Terrain and 7 · Install. The build draws each stretch of the
+    # left out: the builder's own); the same values in 2 · Terrain and 8 · Install. The build draws each stretch of the
     # road with its surface kind's look (install.road_style, road_styles).
     road_look: dict[Category, RoadLook] = {}
 
@@ -596,10 +600,11 @@ class StageConfig(_Strict):
     road_lines: RoadLinesConfig = RoadLinesConfig()  # painted lines on the tarmac (on by default)
     scenery: SceneryConfig = SceneryConfig()  # trees and buildings from the LiDAR (off by default)
     export: ExportConfig = ExportConfig()
-    install: InstallConfig = InstallConfig()  # how 7 · Install builds the mod (the road's look)
+    install: InstallConfig = InstallConfig()  # how 8 · Install builds the mod (the road's look)
     # the ground in the game's own textures, not the aerial imagery (off by default; native_terrain_texturing.py)
     native_ground: NativeGroundConfig | None = None
     planting: PlantingConfig = PlantingConfig()  # trees planted by hand (core/planting.py)
+    replay: ReplayConfig = ReplayConfig()  # the replay's cameras set by hand (core/replay.py)
     rally: RallyConfig = RallyConfig()  # the rally day: signs, tape, spectators (on by default; core/rally.py)
 
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
@@ -974,7 +979,7 @@ def set_edge_posts(folder: Path, on: bool) -> bool:
     if read_edge_posts(folder) == bool(on):
         return False
     block = (
-        "# Install (7): the builder's white posts along both road edges, a check of the road's width (default: off).\n"
+        "# Install (8): the builder's white posts along both road edges, a check of the road's width (default: off).\n"
         "[install]\nedge_posts = true\n"
         if on
         else ""
@@ -1359,8 +1364,8 @@ def install_block(inst: dict) -> str:
     if not inst:
         return ""
     head = (
-        "# How 7 · Install builds the mod: the road's look in the game per surface kind, one of the game's own stages'\n"
-        "# (2 · Terrain's and 7 · Install's Road look; docs/stage-format.md)\n"
+        "# How 8 · Install builds the mod: the road's look in the game per surface kind\n"
+        "# (2 · Terrain's and 8 · Install's Road look; docs/stage-format.md)\n"
     )
 
     def lit(v) -> str:
@@ -1649,6 +1654,7 @@ TERRAIN_TABLES = (
     "native_ground",
     "planting",
     "rally",
+    "replay",
 )  # the stage file's tables the Terrain step edits
 
 

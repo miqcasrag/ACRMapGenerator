@@ -18,6 +18,35 @@ from ..job import Cancelled, Job
 from . import folders, needs, stage_spec, status
 
 ANSI = re.compile(chr(27) + r"\[[0-9;?]*[A-Za-z]")  # PowerShell's colours in its output (ESC [ ... m)
+# PowerShell's error for a script stopped by `throw` (its ConciseView): "Exception: <script>:<line>", the line of code,
+# a line of ~ under it, then the message on lines of "     | ...".
+PS_ERROR = re.compile(r"^(?:[A-Za-z.]*Exception|Write-Error|[A-Za-z]*Error): ")
+PS_LINE = re.compile(r"^\s*(?:Line|\d+)?\s*\|(?: (.*))?$")
+
+
+def failure_reasons(lines: list[str]) -> list[str]:
+    """Why a builder step failed, from its output: the checks' FAIL lines (acr-ref stage-build and stage-check: "FAIL
+    replay cameras: ..."), without "FAIL ", as the builder wrote them; without any, the message of the PowerShell
+    error that stopped the script ("...acr-ref.exe failed (5)", "missing ..."). Empty when the output has neither."""
+    fails = [ln.strip()[5:] for ln in lines if ln.strip().startswith("FAIL ")]
+    if fails:
+        return list(dict.fromkeys(fails))  # once each: stage-check may say one twice
+    message: list[str] = []
+    state = None  # None, "code" (the error's head and code), "message" (after the ~ line)
+    for ln in lines:
+        if PS_ERROR.match(ln.strip()):
+            state, message = "code", []
+            continue
+        m = PS_LINE.match(ln) if state else None
+        if m is None:
+            state = None
+            continue
+        text = (m.group(1) or "").strip()
+        if state == "code" and text.startswith("~"):
+            state = "message"
+        elif state == "message" and text:
+            message.append(text)
+    return [" ".join(message)] if message else []
 
 
 def environment(game: Path, work: Path, usmap_file: Path | None) -> dict:
@@ -72,7 +101,7 @@ def lost_ir(work: Path, keep: set[str]) -> str | None:
     return (
         "the install also takes the stages already installed, and the Stage IR of "
         + "; ".join(f"{s['id']} (its Stage IR was in {s['ir']})" for s in lost)
-        + " is gone: install it again from its project where it is now, or take it out of the game (7 · Install, "
+        + " is gone: install it again from its project where it is now, or take it out of the game (8 · Install, "
         "Take out of the game)"
     )
 
@@ -108,6 +137,10 @@ class InstallJob(Job):
         self.steps: list[dict] = [{"stage": s, "step": n, "status": "waiting"} for s, n, _ in steps]
         self.error: str | None = None
         self.exit_code: int | None = None  # the last command's
+        self.reasons: list[str] = []  # why the failed step failed (failure_reasons), the builder's own words
+        self.failed_stage: str | None = None  # the stage whose step failed; None: a step for them all (or none failed)
+        self.failed_step: str | None = None
+        self._output: list[str] = []  # the running command's lines, for failure_reasons
 
     def cancel(self) -> None:
         super().cancel()
@@ -123,6 +156,9 @@ class InstallJob(Job):
             "steps": [dict(s) for s in self.steps],
             "error": self.error,
             "exit_code": self.exit_code,
+            "reasons": list(self.reasons),
+            "failed_stage": self.failed_stage,
+            "failed_step": self.failed_step,
         }
 
     def _command(self, args: list[str]) -> int:
@@ -137,11 +173,13 @@ class InstallJob(Job):
         )
         with self._lock:
             self._proc = proc
+        self._output = []
         try:
             for raw in iter(proc.stdout.readline, b""):
                 line = _decode(raw).rstrip()
                 if line.strip():
                     self.log(f"  {line}")
+                    self._output.append(line)
             return proc.wait()
         finally:
             proc.stdout.close()
@@ -172,7 +210,13 @@ class InstallJob(Job):
                 with self._lock:
                     self.steps[i]["status"] = "done" if ok else "failed"
                 if not ok:
-                    raise RuntimeError(f"{stage + ': ' if stage else ''}{name} failed (exit code {code})")
+                    why = failure_reasons(self._output)
+                    with self._lock:
+                        self.reasons = why
+                    raise RuntimeError(
+                        f"{stage + ': ' if stage else ''}{name} failed (exit code {code})"
+                        + (": " + "; ".join(why) if why else "")
+                    )
                 self.log(f"{stage + ': ' if stage else ''}{name} done in {time.time() - t0:.0f} s")
         except Cancelled:
             state = "cancelled"
@@ -185,6 +229,9 @@ class InstallJob(Job):
             state = "failed"
             with self._lock:
                 self.error = str(e)
+                self.failed_stage, self.failed_step = self.stage, self.step
+                if not self.reasons:  # a step of the app's own (keep spec, credits): its exception says why
+                    self.reasons = [str(e)]
                 for s in self.steps:
                     if s["status"] == "running":
                         s["status"] = "failed"

@@ -114,16 +114,34 @@ The grid is 0.5 m whatever the provider. Where its own model is coarser (Wales a
 30 m: each terrain provider states it, `SourceInfo.res`) the corridor is that model interpolated, with no finer
 detail, and the step's log says so (`warning: ... is a 30 m model: the corridor at 0.5 m interpolates it`).
 
+### False shafts
+
+A LiDAR terrain model can hold points far under the ground. ICGC's has them in clusters: cells tens to hundreds of
+metres down on a wooded slope, and one cone 10 m across and 130 m deep (SS8). `process/shafts.py` fills them in the
+files once fetched, the base DTM's and the corridor's. A shaft is a hollow narrower than 12 m, closed all round (water
+would stand in it) and at least 1.5 times as deep as it is wide. The foot of a cliff or a gorge is open at an end, and a
+pond or a quarry is wider than deep, so they stay. In a hollow whose lower half is a small part of it, only that half
+is looked at: a shaft in the bottom of a real hollow. The cells, and 1 m round them, take the height of the ground
+beyond, interpolated. Each file is gone through once (`build/terrain/shafts.json` lists them as they were left).
+
+| Stage | Shafts filled | Deepest | Nearest to the road | Time, once |
+|---|---|---|---|---|
+| SS4 | 5 | 11 m | 13 m | 3 s |
+| SS6 | 105 | 28 m | 143 m | 3 s |
+| SS7 | 31 | 34 m | 177 m | 13 s |
+| SS8 | 407 | 761 m | 23 m | 7 s |
+
 ## Land cover
 
-Where a country's topographic map is read (Estonia), every 1 m cell within 280 m of the route gets a class: field,
+Where a country's maps are read (France, Estonia), every 1 m cell within 280 m of the route gets a class: field,
 meadow, forest, scrub, yard, wetland, or none (water, the road, other open land). The outlines are the map's
-(`process/landuse.py`), drawn onto the grid by `process/ground_classes.py`; hedges and rows of trees, which are lines
-there, are left out: too narrow for the ground's triangles in the game, they would show here and there only.
+(`process/landuse.py`), drawn onto the grid by `process/ground_classes.py`; hedges and rows of trees
+are left out: too narrow for the ground's triangles in the game, they would show here and there only. In France
+several maps lie over each other, woods over the farm parcels ([data-sources.md](data-sources.md#france)).
 
 **A field's state is read from the aerial photo**, as the map only knows that it is a field: the median of its pixels, 5 m
 in from the outline, so one field has one class and a shadow on it does not count. Green, or ripe and harvested; never
-bare soil, which colour does not tell from ripe cereal. It is the state on the day of the photo, and a field the map has
+bare soil, which colour does not tell from ripe cereal. A vineyard is told the same way: grass between the rows, or bare earth. It is the state on the day of the photo, and a field the map has
 as one while two crops stand on it gets one class. On Vissi SS1 (Estonia) 51 fields meet the corridor: 14 ripe or
 harvested, 37 green, 5 of them not sure and one too small to tell. `index.json` keeps each field's colour and why.
 
@@ -148,12 +166,19 @@ Vertices:
   4 m to 200 m, 16 m beyond. Stage IR (lighter, see below): 1 m to 15 m, 2 m to 60 m, 4 m to 200 m, 16 m beyond;
   a stage whose terrain would exceed 3 M triangles (a long one) takes 8 m from 60 to 200 m, and its log says so.
 
-The grid is global and tiles are 1024 m (a multiple of every spacing), so neighbouring tiles produce identical
-edge vertices and the mesh is crack-free. Normals of shared edge vertices are summed across tiles, so there are no
-shading seams. Each tile is Delaunay-triangulated, not with qhull's joggle (QJ): in a big tile that left gaps.
+All of it is one Delaunay triangulation, cut into 1024 m tiles afterwards: each triangle is whole in the tile its
+centre is in. So the mesh is crack-free, normals have no seams, and the road's edges, lines and ditches run on over a
+tile's edge (triangulated tile by tile, with vertices along the tiles' edges, they had a notch there). Not with qhull's
+joggle (QJ): in a big mesh that left gaps. The grid's plain squares are two triangles each without it, which halves the
+time and memory.
 Triangles are classified by centroid distance to the centreline: `road_<surface>` (per surface stretch), `verge`,
 `terrain`. Road found as an area takes the verge only where it goes on past its outer side (a side road's mouth, a
 widening), and never a lined ditch nor the 6 m beyond the road's edge behind one, side roads' mouths apart.
+The area is a mask of 0.5 m cells, so its edge would be a sawtooth. The mesh takes a smooth outline instead
+(`export/road_outline.py`): the mask, the route's road with it, averaged over 1.2 m, and the line where that is a half.
+The line is a row of vertices 0.75 m apart, the grid's and the verge's points next to it left out, and it ends on a
+vertex of the route's own edge. Corners come out round; patches and holes under 6 m² are left out.
+Past the line's two ends the rules for the verge and the ditches do not count, and there is no painted line or edge strip: the area alone is the road there.
 
 That area (the surface step) is what the LiDAR's ground intensity shows as bright as the road, joined to it, within 7 m
 of the line. Dry soil and rock can be as bright, so it must be level with the road too: more than 2.5 m from the line,

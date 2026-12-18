@@ -4,7 +4,7 @@
 // the land cover map's fields, meadows and forest floor in their own textures. In Advanced settings: each texture, their
 // size, the slopes, how big the patches mixing a class's textures are and the seed that places them, with a preview of
 // what the slopes and the patches do (the bar, and the drawing behind ⓘ). Each change goes into the stage's Terrain draft
-// (the stage file on Save); Install (7) uses it (the
+// (the stage file on Save); Install (8) uses it (the
 // stage needs no new build). terrain.render calls nativeGround.render. Uses the globals of app.js and the files loaded after it (api, el, $, state, ...).
 "use strict";
 

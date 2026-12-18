@@ -1,6 +1,6 @@
 "use strict";
-// --- steps: 1 Route, 2 Terrain, 3 Props, 4 Pacenotes, 5 Menu, 6 Build, 7 Install (STEP); the stage tree stays, the toolbar and the main view
-// change ---
+// --- steps: 1 Route, 2 Terrain, 3 Props, 4 Pacenotes, 5 Cameras, 6 Menu, 7 Build, 8 Install (STEP); the stage tree stays, the
+// toolbar and the main view change ---
 function setStep(n) {
   if (n !== STEP.route) {
     if (drawing.on) drawing.cancel();
@@ -16,6 +16,7 @@ function setStep(n) {
   if ((before === STEP.route || onTerrainStep(before)) && !across) hideProfile(); // Build draws its own
   if (before === STEP.build) build.leave();
   if (before === STEP.notes) notes.leave();
+  if (before === STEP.replay) replay.leave();
   if (onTerrainStep(before) && !across) terrain.leave();
   state.stepNo = n;
   document.body.classList.toggle("step-install", n === STEP.install);
@@ -25,15 +26,16 @@ function setStep(n) {
   placeSearch.show(n === STEP.route); // finding where a route goes: Route only (#279)
   markFetch();
   for (const el of document.querySelectorAll("#step-pane .step-card")) el.hidden = +el.dataset.step !== n;
-  const onMap = n === STEP.route || n === STEP.build || n === STEP.notes || onTerrainStep(n);
+  const onMap = n === STEP.route || n === STEP.build || n === STEP.notes || n === STEP.replay || onTerrainStep(n);
   $("step-pane").hidden = onMap;
   for (const id of ["map", "legend"]) $(id).style.visibility = onMap ? "" : "hidden";
   if (n === STEP.build) build.enter();
   if (n === STEP.notes) notes.enter();
+  if (n === STEP.replay) replay.enter();
   if (n === STEP.install) inst.enter();
   if (across) terrain.switchPart();
   else if (onTerrainStep(n)) terrain.enter();
-  terrain.applyScenery(); // the trees and buildings stay on the map in Terrain, Props, Pacenotes and Build
+  terrain.applyScenery(); // the trees and buildings stay on the map from Terrain to Cameras and in Build
   boxes.draw(); // what the legend's boxes show that the step does not draw itself
   updateTools(); // L edits the line in Route, refines it in Build
   if (n === STEP.route) {
@@ -47,6 +49,49 @@ function setStep(n) {
       else showAll();
     }
   }
+}
+
+// the Route step's drawing away while a step draws its own (Pacenotes, Cameras): the overview too (the route file's lines, in
+// the location's colour); showRoute() puts back what was there
+let routeHidden = [];
+const ROUTE_TOOLS = ["tools-view", "tools-edit"];
+function hideRoute() {
+  for (const id of ROUTE_TOOLS) {
+    const b = document.getElementById(id);
+    if (b) b.style.display = "none";
+  }
+  $("route-views").hidden = true;
+  state.routeStale = true;
+  const drawn = [layers.route, layers.overview, layers.marks, layers.osm, layers.drawn, layers.side, ...Object.values(lidarLayers), highlight, lineLayer];
+  routeHidden = drawn.filter((g) => map.hasLayer(g));
+  routeHidden.forEach((g) => map.removeLayer(g));
+  for (const id of ["stage-box", "location-edit", "toml-panel", "legend"]) $(id).hidden = true;
+}
+function showRoute() {
+  for (const id of ROUTE_TOOLS) {
+    const b = document.getElementById(id);
+    if (b) b.style.display = "";
+  }
+  routeHidden.forEach((g) => g.addTo(map));
+  routeHidden = [];
+  $("legend").hidden = true;
+  $("route-views").hidden = false;
+}
+// no stage chosen: every stage's line in `layer`, each one a click away (pick)
+function stageLines(layer, pick, keepView) {
+  const there = state.outlines.filter((o) => state.visible.has(o.label) && o.trace && o.trace.length > 1);
+  for (const o of there) {
+    L.polyline(o.trace.map(ll), { color: stageColor(o), weight: 4, opacity: 0.9 })
+      .bindTooltip(`${shown(o)} · ${km(o.length_km)}`, { sticky: true })
+      .on("click", () => pick(o))
+      .addTo(layer);
+    L.tooltip({ permanent: true, direction: "center", className: "mark-label" })
+      .setLatLng(ll(o.trace[Math.floor(o.trace.length / 2)]))
+      .setContent(shown(o))
+      .addTo(layer);
+  }
+  const all = there.flatMap((o) => o.trace.map(ll));
+  if (!keepView && all.length > 1) map.fitBounds(L.latLngBounds(all).pad(0.08));
 }
 
 // a click on a dialog's dimmed backdrop closes it: pressed and let go there both (a drag that selects text in a box
@@ -204,7 +249,7 @@ function wireProjects() {
     $("st-default").disabled = s.work_dir === s.default_work_dir;
     $("st-warning").textContent = s.warning ? `⚠ ${s.warning}` : "";
     $("st-warning").hidden = !s.warning;
-    // 7 · Install: the game's folder and the builder's work folder
+    // 8 · Install: the game's folder and the builder's work folder
     $("st-acr-dir").textContent = s.acr_dir || t("settings.notFound");
     $("st-acr-default").disabled = !s.acr_dir_chosen;
     $("st-builder-work").textContent = s.builder_work || t("settings.notChosen");

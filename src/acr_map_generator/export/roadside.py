@@ -10,8 +10,8 @@ terrain model across the road at every centreline sample (2 m), on each side, fr
   higher or the road is steeper (more water to carry: DITCH_SIZE_*), wandering a little, its bottom further out the
   deeper it is (DITCH_OM). A placed run can set its own depth. The ditch is lined (ditch_finish, or the run's own
   finish: concrete, gravel or earth, unlined): its verge triangles get their own ground material (verge_look), which the builder
-  draws with that texture. A concrete lining drives as concrete (hard and smooth: ditch_concrete_hard), a gravel
-  one as the verge. Its outer lip is held low in front of a low bank, and of any cut beside tarmac (Plan.lip_hold).
+  draws with that texture (a gravel one beside a dirt road in that road's soil). A concrete lining drives as concrete (hard
+  and smooth: ditch_concrete_hard), a gravel one as the verge. Its outer lip is held low in front of a low bank, and of any cut beside tarmac (Plan.lip_hold).
 - **guardrail** where the ground falls guardrail_drop_m or more within DROP_REACH m of the edge; on the outside of a
   tight bend (radius under guardrail_bend_radius_m) where it falls guardrail_bend_drop_m; above the sea
   (guardrail_sea: the ground SEA_OFFSETS out at SEA_LEVEL or lower, the road SEA_ROAD_ABOVE higher, falling
@@ -291,14 +291,21 @@ class Plan:
         """(left, right) the edge strip's width per sample for terrain_mesh, or None (no strip)."""
         return (self.edge_strip["left"], self.edge_strip["right"]) if self.edge_strip else None
 
-    def verge_look(self) -> tuple[np.ndarray, np.ndarray]:
+    def verge_look(self, styles=None) -> tuple[np.ndarray, np.ndarray]:
         """(left, right) terrain mesh material per sample for terrain_mesh's verge: ditch_<finish> along a lined ditch
-        (ditch_concrete_hard for concrete that drives as concrete), None elsewhere (the plain verge)."""
+        (ditch_concrete_hard for concrete that drives as concrete; a gravel one beside a dirt road in that road's soil:
+        core/surfaces.py DIRT_DITCHES), None elsewhere (the plain verge). styles: the builder's style of the road per
+        sample (export/pebbles.py drawn_styles), None: not known."""
+        from ..core.surfaces import DIRT_DITCHES
+
+        n = len(self.s)
+        beside = np.full(n, None, dtype=object) if styles is None else np.asarray(styles, dtype=object)
         out = []
         for side in ("left", "right"):
-            f = self.ditch_finish.get(side, np.full(len(self.s), None, dtype=object))
+            f = self.ditch_finish.get(side, np.full(n, None, dtype=object))
             hard = {"concrete": "ditch_concrete_hard"} if self.concrete_hard else {}
-            out.append(np.array([None if x is None else hard.get(x, f"ditch_{x}") for x in f], dtype=object))
+            out.append(np.array([None if x is None else DIRT_DITCHES[st] if x == "gravel" and st in DIRT_DITCHES
+                                 else hard.get(x, f"ditch_{x}") for x, st in zip(f, beside)], dtype=object))  # fmt: skip
         return out[0], out[1]
 
     def verge_mid(self) -> tuple[VergeProfile, VergeProfile]:

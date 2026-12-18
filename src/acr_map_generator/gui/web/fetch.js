@@ -431,6 +431,12 @@ function showAll(keepView = false) {
     notes.none(keepView);
     return;
   }
+  if (state.stepNo === STEP.replay) {
+    state.stage = null;
+    markSelected();
+    replay.none(keepView);
+    return;
+  }
   if (state.stepNo === STEP.build) {
     state.stage = null;
     markSelected();

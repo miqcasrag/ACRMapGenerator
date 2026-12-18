@@ -193,6 +193,12 @@ lists each check as `PASS`, `WARN` or `FAIL`.
   physics. The stage is **skipped** (not installed), the run goes on with the other stages, and the
   report lists it. Hard failures are kept strict on purpose, because they can make the game fail to
   load a stage.
+- `acr-ref stage-build` (fork extension) writes its report (`work\acr\additive\stage-<id>.report.json`) before the
+  checks with `"checks": {"done": false}`, and again after them with `"done": true`, the number of failures and
+  the `FAIL` lines (`"fail"`), so a report from a build that failed or stopped in its checks does not look like a good
+  one. A failed check names what it found and what it needs, e.g. `replay cameras: 1.8 to 5.0 m from the road's edge
+  (needs 1.9 to 60 m: camera 5 at 1.8 m, from 620 m)`. ACR Map Generator's Install step shows these lines; the stage
+  installed before stays in the game as it was.
 - What to do:
   1. Read the last lines of `work\acr\batch\logs\<id>.log` for the failing check.
   2. Re-run the stage alone: `AcrExtraStages.exe install --only <id> --force` (`--force` rebuilds and

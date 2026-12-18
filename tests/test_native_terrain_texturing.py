@@ -1,4 +1,4 @@
-"""The ground's look in the game (native_terrain_texturing.py): [native_ground] in the stage file, what 7 · Install
+"""The ground's look in the game (native_terrain_texturing.py): [native_ground] in the stage file, what 8 · Install
 passes to the builder (gen-ir-spec.ps1 -NativeGround) and when an installed stage is out of date. No PowerShell,
 builder or game."""
 
@@ -35,7 +35,7 @@ def test_off_by_default_and_without_a_table():
     assert ng.read(STAGE) == ng.DEFAULTS
     assert ng.DEFAULTS["enabled"] is False
     assert stage_mod.StageConfig.model_validate(tomllib.loads(STAGE)).native_ground is None
-    assert ng.stage_value.__module__ == ng.__name__  # what 7 · Install reads
+    assert ng.stage_value.__module__ == ng.__name__  # what 8 · Install reads
 
 
 def test_the_choices_wait_for_save_like_the_steps_others(stage_file):
@@ -209,7 +209,9 @@ def test_where_the_land_cover_map_stands(example_location, monkeypatch):
     from acr_map_generator.core import registry
 
     folder = example_location("ss1")
-    assert ng.settings("x_t")["land_cover_map"] == "none"  # France: no source
+    assert ng.settings("x_t")["land_cover_map"] == "build"  # France's serves it
+    monkeypatch.setitem(registry._REGISTRY, "landuse", {})
+    assert ng.settings("x_t")["land_cover_map"] == "none"  # no source
     assert ng.settings("not_there")["land_cover_map"] == "none"
     monkeypatch.setattr(registry, "select", lambda kind, area: None)  # one that serves it
     assert ng.settings("x_t")["land_cover_map"] == "build"

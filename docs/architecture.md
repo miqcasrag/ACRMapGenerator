@@ -24,6 +24,7 @@ src/acr_map_generator/
     area.py        Area: WGS84 bbox -> projected grid
     stage.py       stage file schema (pydantic), load/validate/new
     planting.py    the stage file's [planting]: the trees planted by hand
+    replay.py      the stage file's [replay]: the replay's cameras set by hand and turned off
     rally.py       the stage file's [rally] (the rally day): its schema, kinds and text
     trace.py       route files (GPX / KML / KMZ / GeoJSON): stage lines and placemark names (import-route)
     route_store.py a project's route: one <stage>/<stage>.route.geojson per stage, read as a route file
@@ -41,6 +42,7 @@ src/acr_map_generator/
     manifest.py    <stage>/build/manifest.json: layers, licences, attribution, step fingerprints
     land_cover.py  the classes of the ground beside the road (field, meadow, forest, ...): one list, the names are the interface
     raster.py      bilinear DTM sampling, LayeredRaster, load_terrain()
+    tiles.py       a tile of a grid with its neighbours round it
     borders.py     the borders of the countries and states providers serve (borders.geojson, from Natural Earth)
   sources/<kind>/<provider>.py   one module per data provider, self-registering
     terrain/ign_lidarhd.py       IGN LiDAR HD MNT via Géoplateforme WMS-R
@@ -50,6 +52,8 @@ src/acr_map_generator/
     terrain/icgc_met.py          ICGC LiDAR terrain model of Catalonia (50 cm, 1 m, 5 m: one COG each)
     pointcloud/icgc_lidar.py     ICGC LiDAR Territorial 2021-2023 (25 pts/m², classified LAZ per 1 km sheet, downloaded whole)
     landcover/icgc_mcsc.py       ICGC Cobertes del Sòl 2024 (1 m land cover COG): the kind of tree ([scenery])
+    landuse/wfs.py               what the land use providers read from a WFS share: pages, a second try, layers at once
+    landuse/france_ign.py        BD TOPO, BD CARTO, farm parcels (RPG), BD Forêt, wetlands (BCAE 2) from IGN's Géoplateforme WFS
     landuse/estonia_etak.py      Estonian Topographic Database (ETAK, WFS): outlines of fields, meadows, forest, yards, wetland
     terrain/copernicus_dem.py    Copernicus DEM GLO-30 (30 m, surface model), anywhere: the fallback
     roads/overpass.py            OSM roads via Overpass
@@ -66,6 +70,7 @@ src/acr_map_generator/
                    either side of a point dragged. Only the line they make is kept (the stage's route file): opening or
                    building a stage never looks for a way along the roads again
     corridor.py    0.5 m DTM tiles around the route
+    shafts.py      the false shafts in the terrain data, filled (end of the terrain and corridor steps)
     junctions.py   junctions along the route: the side roads that leave it, their first 40 m (OSM)
     canopy.py      canopy height tiles along the route (road under trees)
     pointcloud.py  ground intensity of the LiDAR point cloud along the route (0.5 m tiles)
@@ -77,6 +82,7 @@ src/acr_map_generator/
     centreline.py  LiDAR road centreline, width, crossfall, bridges
   export/
     terrain_mesh.py  road-adaptive, tiled, crack-free terrain mesh
+    road_outline.py  the smooth outline of the road found as an area (side roads, widenings), for the terrain mesh
     banks.py         the ground beside the road averaged along it (BankGround), and where the mesh takes rows along a bank
     stage_ir.py      Stage IR (stage.json, collision.glb), sections, start rule
     vista.py         distant scenery mesh
@@ -87,6 +93,8 @@ src/acr_map_generator/
     rally.py         the rally day by its rules ([rally]): signs, tape, barriers, ambulance, spectators; rally_objects.py
                      its IR objects and the tape's texture; rally_view.py the same for the app's map
     mesh_ground.py   heights on the collision mesh as built, for what is put on it piece by piece (the rally day)
+    replay_cameras.py  the replay's cameras beside the road, where they see the car (replay/cameras.json, schema
+                     replay_cameras/1), from the Stage IR as written, round those set by hand ([replay])
     facades.py       the building boxes' façade atlas (render/facades.dds, procedural) and their acr_facade
     package.py       stage package; images.py menu images; gltf.py minimal glb writer
     kml.py           the built stages out to a clean KML (refined centre lines, start, finish, stop) to share
@@ -99,13 +107,15 @@ src/acr_map_generator/
                    background thread, progress, cancel), view_cache.py (Viewer: an image remade only when its step
                    was built again; map overlays), map_views.py (built_view: LiDAR centre line, width, grade,
                    timing, where the start goes; the IR, point cloud, terrain, surface, canopy, land cover, road edges),
-                   scene3d.py (the 3D view's scene), pacenotes.py (the calls for the map, their edits and versions)
-  install/         7 · Install: the ACR mod built by builder/ and installed in the game; folders.py (the game, the
+                   scene3d.py (the 3D view's scene), pacenotes.py (the calls for the map, their edits and versions),
+                   replay.py (the replay's cameras, placed again at each change by hand)
+  install/         8 · Install: the ACR mod built by builder/ and installed in the game; folders.py (the game, the
                    builder's work folder, ~mods), stage_spec.py (a stage's ACR id, sky, weather, road look, the spec's
                    arguments), needs.py (what the builder needs), status.py (what is installed; out of date when its
                    Stage IR's content is not the one built, or the builder's is not, acr/install/ir-content/; lost when
                    its Stage IR is gone),
-                   jobs.py (InstallJob: the builder's scripts one after the other)
+                   jobs.py (InstallJob: the builder's scripts one after the other; a failed one says why, from the
+                   builder's FAIL lines or its error: failure_reasons)
   job.py           Job, the background job BuildJob and InstallJob share (state, step, cancel, snapshot)
   session.py       a project (or a route file being imported) turned into stage files (stages, outlines, per-stage preview data, write),
                    shared by the CLI and the GUI; analyses and OSM roads cached per stage
@@ -156,7 +166,9 @@ To add a provider:
      served as web map tiles needs no module: a row in `sources/imagery/aerials.py` (see
      [data-sources.md](data-sources.md#aerial-imagery)).
    - land use (`LandUseProvider`): `features(bbox, crs)`, the outlines as the source has them, and `classify(feature)`,
-     the class of one (`core/land_cover.py`; `FIELD` for arable land: the photo tells green from ripe). Not the kind
+     the class of one (`core/land_cover.py`; `FIELD` for arable land: the photo tells green from ripe; `VINEYARD`). Where the
+     source's areas overlap, `level(feature)` says which lie on top. A WFS needs the layers and their classes only
+     (`sources/landuse/wfs.py`, [data-sources.md](data-sources.md#adding-a-country)). Not the kind
      `landcover`: that is a raster of codes the scenery step tells a tree's kind by, and a provider added there would
      make every scenery of its country out of date.
 2. Call `register(...)` at module level and import the module in `sources/<kind>/__init__.py`.
@@ -224,29 +236,30 @@ breaking changes. The deprecated `acr-map-generator/stage` files are refused wit
 
 | Step | Depends on | Output |
 |---|---|---|
-| terrain | – | base DTM for the stage area |
+| terrain | – | base DTM for the stage area, its false shafts filled |
 | roads | – | OSM roads for the stage area |
 | route | – | the stage's line from its route file (`route/guide.geojson`): the road the build follows |
 | reach | – | the line the data is fetched around (`reach/reach.geojson`): the line when it was last fetched, kept while the line stays within 10 m of it, so refining the line downloads nothing again |
 | side_candidates | roads, reach | side roads that may be kept: the route file's sideRoads folder, else OSM's to 200 m, cut at forks; paths off |
 | canopy | reach, side_candidates | canopy height tiles within 25 m of the route (IGN LiDAR HD MNH, 1 m) and 25 m around the side roads |
 | junctions | terrain, reach, side_candidates, canopy | the side roads kept: the route file's as drawn; OSM's from 40 m on cut where they go into the woods (canopy) or out of sight of the junction (terrain) |
-| corridor | reach, junctions | 0.5 m DTM tiles within 60 m of the route and 25 m around the side roads |
+| corridor | reach, junctions | 0.5 m DTM tiles within 60 m of the route and 25 m around the side roads; the false shafts in them and in the base DTM filled |
 | pointcloud | reach, canopy, junctions | ground intensity within 20 m of the route and the kept side roads (IGN LiDAR HD COPC, only the chunks near the road, 1 request/s, cached; the centre line uses it where the road is open); with `[scenery]` on, the whole files the scenery step will read (out to `max_distance_m`, or `far_trees_m` where the trees go on past it) are downloaded here too (a prefetch: not in the step's fingerprint, so a change to those distances alone downloads at the next build), so a build downloads nothing |
 | surface | terrain, route, junctions, corridor, pointcloud | road surface as an area (0.5 m mask tiles): grown from the route and side roads over the ground intensity, where the ground is level with the road; a band along the line where there are few ground points, or where the ground 8-16 m off is as bright as the road too (gravel between fields) |
 | vista | reach | 25 m DTM ~5 km around the route |
 | imagery | reach | aerial imagery around the route |
-| landuse | reach | outlines of fields, meadows, forest, yards and wetland around the route (Estonia: ETAK), by 4 km squares; a server that fails leaves a warning and the squares not there, asked for again by the next Fetch (a build leaves them) |
+| landuse | reach | outlines of fields, meadows, forest, yards and wetland around the route (France: BD TOPO, RPG; Estonia: ETAK), by 4 km squares; a server that fails leaves a warning and the squares not there, asked for again by the next Fetch (a build leaves them) |
 | ground_classes | reach, landuse, imagery | a class per 1 m cell within 280 m of the route (256 m tiles); a field's is told by the aerial photo. The app's map shows it, the Stage IR holds it (`render/land_cover`) |
 | centreline | terrain, route, corridor, canopy, pointcloud | the line every 2 m with heights, width, crossfall, bridges from LiDAR; the LiDAR search as a suggestion |
 | scenery | centreline, pointcloud, junctions | trees and buildings within `[scenery] max_distance_m` of the road from a classified point cloud (only with `[scenery]` enabled and a point cloud provider): tree tops, heights, crowns and kinds (land cover), building footprints, grass, shrub and stone samples and bare-rock masks (`cover.json`, `rock_*.npz`); `build/scenery/` |
 | package | terrain, corridor, centreline | stage package |
 | stage_ir | terrain, corridor, vista, imagery, ground_classes, centreline, surface, junctions, scenery | Stage IR, one folder per variant (the ground bake's encoded tiles kept in `build/ground_bake/`, encoded again only when their image or the encoder changes) |
+| replay_cameras | stage_ir | the replay's cameras of each Stage IR, in its folder (`replay/cameras.json`): where they stand and hand over, and how much of the road they see the car on. Its parameters are the stage file's `[replay]`, so a camera moved by hand makes this step and the stage's install out of date, not the Stage IR |
 
 Each step's **fingerprint** hashes its parameters (stage-file sections and module constants), the fingerprints
 of its dependencies, and, for processing steps, the source of the modules that compute it. A step is skipped
 when its fingerprint and outputs are unchanged. Download steps leave the code out, so code edits never trigger
-re-downloads. Fingerprints live in `manifest.json` under `steps`.
+re-downloads; the corridor step lists only what it does to the tiles once here (`shafts.py`), and keeps those fetched. Fingerprints live in `manifest.json` under `steps`.
 
 API: `pipeline.build(stage_id, targets=None, force=False, on_event=callback)`, `pipeline.status(stage_id)`.
 Results are plain dicts and progress is reported through `on_event`, so a web front end can call the same functions.

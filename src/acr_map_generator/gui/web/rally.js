@@ -195,7 +195,7 @@ rally.render = function () {
   $("rally-shuffle").disabled = d.waits || !count.spectator;
   $("rally-marshals").checked = !!d.config.marshals;
 };
-// put in by the builder at the install, not in the Stage IR: a change shows in 7 · Install as to install again
+// put in by the builder at the install, not in the Stage IR: a change shows in 8 · Install as to install again
 $("rally-marshals").onchange = (e) =>
   rally.set({ marshals: e.target.checked }, t(e.target.checked ? "props.did.marshals" : "props.did.noMarshals"));
 $("rally-on").onchange = (e) => rally.set({ enabled: e.target.checked }, t(e.target.checked ? "props.did.on" : "props.did.off"));

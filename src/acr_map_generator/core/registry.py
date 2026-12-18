@@ -199,8 +199,14 @@ class LandUseProvider(Provider, Protocol):
         ...
 
     def classify(self, feature: dict) -> str | None:
-        """Its class (core/land_cover.CLASSES), land_cover.FIELD for arable land (what grows there is told by the aerial
-        photo), or None for a sort of land the provider does not know."""
+        """Its class (core/land_cover.CLASSES), land_cover.FIELD for arable land and VINEYARD for vines (what is seen
+        there is told by the aerial photo), CLEAR for no class whatever it lies on, "" for not drawn, or None for
+        a sort of land the provider does not know."""
+        ...
+
+    def level(self, feature: dict) -> int:
+        """Where outlines overlap, the higher level lies on top; on one level, ground_classes.ORDER says (0 for all: a
+        map whose areas do not overlap)."""
         ...
 
     def answers(self, bbox: tuple[float, float, float, float], crs: str, timeout: float = 30.0) -> bool:

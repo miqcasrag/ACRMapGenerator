@@ -885,6 +885,12 @@ def test_the_rally_day_edited_from_the_app(tmp_path, monkeypatch):
     assert _saved(res)["planting"] == {"trees": [tree]}
     s.set_planting("SS1 Test", [])
     assert "planting" not in _saved(res)
+    at = [round(lon, 7), round(lat, 7)]
+    s.set_replay("SS1 Test", {"cameras": [{"at": at, "over_road": 3.5}], "off": [at]})
+    s.write("SS1 Test")
+    assert _saved(res)["replay"] == {"cameras": [{"at": at, "over_road": 3.5}], "off": [at]}
+    s.set_replay("SS1 Test", {"cameras": [], "off": []})
+    assert "replay" not in _saved(res)
 
 
 def test_auto_place_keeps_the_other_kinds_runs(tmp_path, monkeypatch):

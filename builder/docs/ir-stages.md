@@ -60,12 +60,14 @@ comes from `stage.json` and can be overridden:
 | `-Description` | "<location.name>. Built from <sources.attribution>." |
 | `-Tile`, `-Logo` | a vanilla tile / logo row; default: the template's tile and a generated "RALLY <location>" plate |
 | `-LogoColors` | plate colours, `"<plate>,<stripe>,..."` |
+| (start location) | always from `coordinates.start_geo`: spec `Variants[0].Start` {`Latitude`, `Longitude`} in degrees, the menu's `StartLocation` (fork extension, `MenuInfo.cs`); none in the IR: the template's |
 | `-SkySection` | a `config/sky.toml` section; default: the sun of the stage's own place, from `coordinates.start_geo` (spec `Sky`: a local summer afternoon; none in the IR: the host sky as shipped) |
 | `-SkyTimeZone` | that sun's UTC offset in force there on its date (ACRMG passes the legal one); default: the longitude's hour |
 | `-VisualStyle` | a `[textured.<style>]` of `config/visuals.toml` for the road look; default: `gravel_fine` (Loutraki's gravel road) for a gravel stage that is mostly `GravelFine`, the Greek stages' gravel, else by the surface (Tarmac: Monte Carlo's asphalt, Gravel: Hafren's gravel) |
 | `-GroundOffset` | metres added to the computed placement height |
 | `-ServicePark` | the service park beside the start of the road: `WalesServicePark`, `AlsaceServicePark`, `GreeceServicePark`, `MonteCarloServicePark`, `SwedenServicePark`, or `none`; default: the park of the road look's location (`tarmac_montecarlo` Monte Carlo, `tarmac_alsace*` Alsace, `tarmac_greece` / `gravel_fine` / `gravel_elatia` Greece, `gravel_hard` Wales, `snow_*` Sweden), else of the surface (Tarmac Monte Carlo, Gravel Wales, Snow Sweden) |
 | `-Marshals` | prototype: Hafren's marshals at the start and the stop zone, moved to this road (spec `Marshals`; ACRMG passes it for a stage with `[rally] marshals`, 3 · Props); default: none |
+| `-ReplayCameras` | the replay's TV cameras beside this road (spec `ReplayCameras`; ACRMG always passes it); default: Hafren's, left beside Hafren's road |
 | `-NoMenuImages` | keep the template's track map / route map / height profile |
 
 Stages of the same location share its row: give them the same location name (or `-LocationRow`).
@@ -95,6 +97,16 @@ visible ground and in the physics collision alike, and drawn with `service_park_
 `config/visuals.toml` (gravel, every `service_park_tile_m`). What stood on the park level's own terrain is hidden with
 it: its terrain tile, trees and grass, and the props below its floor (`acr-ref service-park-survey <legacy root> <park>...`
 lists, per park, what is kept and what is hidden).
+With a spec `ReplayCameras` (fork extension, `ReplayCameras.cs`, #2), the replay's TV cameras stand beside the stage's road.
+The host's gameplay cell has 37 of them in one actor (`BC_ReplayCamerasActor_C`), each in use from its `StartSplineDist` (cm
+along `CenterSpline`) to the next one's; left as they are they stand beside Hafren's road. Where they go is the IR's
+`replay/cameras.json` ([stage-ir.md](stage-ir.md), "replay cameras"): ACRMG places them where they see the car. For an IR without
+that file stage-build shares the road out in stretches of about 150 m, a camera to each, 6 m from the centre line (2 m from the
+edge of a wide road), 2 m over the road and about 40 % into its stretch, as in the game's own stages, on the inside of a bend and
+on alternate sides elsewhere; the place is then chosen by the ground alone (level with the road to 3 m, clear of every part of
+the road), so trees, buildings and banks can stand between a camera and the car. Either way a camera follows the car and
+zooms with it, the picture about 8 m wide at the car. A stage with more than 37 cameras gets more components; on one with fewer
+those left over start after the end of the road.
 With a spec `Marshals` (fork extension, prototype, `Marshals.cs`), Hafren's 14 marshals stand at the start and at the stop
 zone. They are in two World Partition cells that only load near their place in Hafren, so stage-build saves a copy of each
 (`<Id>/MarshalsStart`, `<Id>/MarshalsStop`), without its gantries, spectators and sounds, and streams it in always loaded.
@@ -112,14 +124,27 @@ too. Not checked: the IR's objects (a wall or a tree can be where one stands).
 The road is drawn with the material of the spec's `VisualStyle` when it names one (`--visuals-style`,
 `[textured.<style>]` in `config/visuals.toml`; ACRMapGenerator writes the style of most of the road of the menu's kind:
 tarmac `tarmac_montecarlo`, `tarmac_alsace`, `tarmac_alsace_dark`, `tarmac_greece`; gravel `gravel_hard`
-(Hafren's), `gravel_fine` (Loutraki's, also for a gravel stage that is mostly GravelFine), `gravel_elatia`; snow
+(Hafren's), `gravel_fine` (Loutraki's, also for a gravel stage that is mostly GravelFine), `gravel_elatia`, and the dirt roads
+`gravel_dirt`, `gravel_dirt_stony`, `gravel_dirt_dark`, `gravel_dirt_red`; snow
 `snow_vargasen`), else of the spec's `Location.Surface` (`[textured.<surface>]`): Tarmac uses Monte Carlo's asphalt
 (`MI_SisteronAsphalt1`: cracks, tyre marks) with UVs in the layout of Sisteron's road meshes; a surface without such
 a section keeps
 Hafren's gravel road. A Stage IR whose `surface_segments` carry a `style` (ACRMapGenerator: the look chosen per surface
 stretch) has each stretch drawn in its own (`RoadLooks.cs`); `VisualStyle` and `VisualStyles` are then for the stretches
 without one. Where most of the gravel is in one of Greece's looks, the wheels throw up Greece's light dust and leave its marks instead
-of Wales' (`WheelEffects.cs`: the look's `wheel_particles`, `skid_material` and `skid_gravel_row`), on the whole stage. When the IR has `render/ground_bake/manifest.json`, the ground (the collision mesh minus the road)
+of Wales' (`WheelEffects.cs`: the look's `wheel_particles`, `skid_material` and `skid_gravel_row`), on the whole stage.
+
+A dirt road (`RoadSoil.cs`) is a style with `soil_texture_1` to `_3`: the game has no road of soil, so stage-build writes a copy
+of Elatia's road material (`[dr2_textures] soil_mic_template`, taken from the installed game by `mods/additive/build.ps1`) as
+`MI_road_<style>` with those three of the game's textures in its layers, each with its `_L` and `_N`, and the style's other
+`soil_<parameter>` values. The worn edge is a child of it, as of any road look. Where a texture is missing in the game, the
+build warns and the look is drawn with Elatia's road. `report.json` `road_soil` lists what was written; `stage-check` reads the
+material back. ACRMapGenerator gives a gravel ditch beside a dirt road codes of its own (`DitchDirt`, `DitchDirtStony`,
+`DitchDirtDark`, `DitchDirtRed`, physics `PM_SurfaceGravelHard`): `[textured] ground_look_<code>` draws each in the soil of its
+road's loose middle and sides (`ground_dirt*_texture`, the look's `soil_texture_2`), not in Wales' grey gravel, and
+`[textured.ditch_dirt*]` wears its outer edge into the bank in the same soil.
+
+When the IR has `render/ground_bake/manifest.json`, the ground (the collision mesh minus the road)
 gets those colour tiles (`--visuals-ground-bake`), as new Texture2D / MIC packages in the stage container.
 Fork extension: a spec with `NativeGround` (`gen-ir-spec.ps1 -NativeGround on`, or `"key=value;..."` with keys of
 `config/native-ground.toml`) draws the ground in the game's own tiling textures instead (`--visuals-native-ground`,

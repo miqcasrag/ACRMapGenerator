@@ -48,8 +48,8 @@ const state = {
   redo: {}, // stage label -> what Ctrl+Z undid (Ctrl+Y / Ctrl+Shift+Z), until the next edit
   stepNo: 1, // the app opens on Route (STEP.route)
 };
-// the steps, in their order: the number is the step's place (its button, Ctrl+1 to Ctrl+7)
-const STEP = { route: 1, terrain: 2, props: 3, notes: 4, menu: 5, build: 6, install: 7 };
+// the steps, in their order: the number is the step's place (its button, Ctrl+1 to Ctrl+8)
+const STEP = { route: 1, terrain: 2, props: 3, notes: 4, replay: 5, menu: 6, build: 7, install: 8 };
 // Terrain and Props are one editor (terrain.js): the same stage, map and Terrain draft, each with its part of the panel
 const onTerrainStep = (n = state.stepNo) => n === STEP.terrain || n === STEP.props;
 

@@ -99,8 +99,9 @@ Keep `|X|, |Y| < 20 km` from the origin so float32 vertex positions stay at mm p
   The importer or a later prop pass may add a deck, railings or walls there. Deep spans without them
   look like a road floating over a ravine.
 - Values for `DBTrackVariant` (Length, Elevation, ElevationAtStart, StartLocation, Sectors) are derived
-  by the importer from `length_m`, `elevation_m`, `start_geo` and `sectors_m`. **(TBD)** units and
-  `StartLocation` integer encoding as read from stock rows.
+  by the importer from `length_m`, `elevation_m`, `start_geo` and `sectors_m`. `StartLocation` is
+  `GeoCoordinates {Latitude, Longitude}`, each an int64 in degrees × 360000 (1/100 arc-second), longitude east
+  positive: Hafren South's 18883245 / -1328726 is 52.4535 N, 3.6909 W.
 
 ## spline.json
 
@@ -125,7 +126,8 @@ It is the road centre, not a racing line.
 - One glb per tile on a square grid of `tile_size_m` in the stage frame. Tile `(ix, iy)` covers
   `X ∈ [ix·T, (ix+1)·T)`, `Y ∈ [iy·T, (iy+1)·T)`. Indices may be negative.
 - Triangle meshes with normals. Vertex density may vary inside a tile (dense near the road, sparse far
-  away). Adjacent tiles must share edge vertices (no cracks).
+  away). Adjacent tiles must share edge vertices (no cracks). A triangle is whole in the tile its centre is in, so a tile
+  may reach a triangle beyond its square.
 - Material names carry intent: `terrain`, `road_<surface>`, `verge`. The importer assigns real materials.
 - LODs: optional extra meshes named `LOD1`, `LOD2`, ... inside the same glb. **(TBD)**
 - UV0: planar in metres (`u = X`, `v = Y`). The importer scales them per material.
@@ -145,4 +147,4 @@ PNG, transparent background. **(TBD)** pixel sizes and style from stock `MapSmal
   centreline for the spline and road.
 - `attribution` is copied from `<stage>/build/manifest.json`.
 - v1 output: `road` is null and the road is built into the terrain tiles (`road_<surface>`, `verge`).
-  Tiles are 1024 m. Normals of shared edge vertices are merged across tiles, so there are no shading seams.
+  Tiles are 1024 m, cut from one mesh: their shared vertices have the same normals, so there are no shading seams.

@@ -1221,7 +1221,7 @@ class Session:
     def _write_look(stage_id: str, look: dict) -> None:
         look = dict(look)
         road_look = look.pop("road_look", None)
-        if road_look is not None:  # [install], as 7 · Install writes it: into the stage file itself
+        if road_look is not None:  # [install], as 8 · Install writes it: into the stage file itself
             path = stage_file_for(stage_id)
             stage_mod.edit_stage_file(path, lambda text: stage_mod.set_look(text, {"road_look": road_look}))
         if look:
@@ -1321,6 +1321,39 @@ class Session:
         st = self._roadside_stage(key)
         self._edit_stage_file(st.name, lambda text: set_text(text, clean(trees)))
         return self.planting(key)
+
+    # --- the replay's cameras (GUI Cameras step): [replay] ---
+    def replay_view(self, key: str) -> dict:
+        """The stage's replay cameras as the next build places them (builds.replay.replay_view), and whether those set by
+        hand are saved (`saved`: the stage file has them, not only its Terrain draft)."""
+        from .builds import replay_view
+
+        st = self._roadside_stage(key)
+        return self._replay_saved(st, replay_view(st))
+
+    @staticmethod
+    def _replay_saved(st, view: dict) -> dict:
+        if view.get("built"):
+            view["saved"] = view["by_hand"] == stage_mod.load_stage(st.name).config.replay.model_dump(mode="json")
+        return view
+
+    def set_replay(self, key: str, hand: dict) -> dict:
+        """The cameras set by hand, all of them as on the map ({cameras: [{at, over_road}], off: [[lon, lat]]}), into the
+        stage's Terrain draft; the view after, without the road's line. One just put where none can stand (in the road's
+        way, or far from it) is refused."""
+        from .builds import replay_view
+        from .core.replay import checked, set_text
+        from .export.replay_cameras import BAND_M, CLEAR_M
+
+        st = self._roadside_stage(key)
+        before, new = st.config.replay, checked(hand)
+        view = replay_view(st, new, line=False)  # the page has the line
+        if any(new.cameras[i] not in before.cameras for i in view.get("left_out", [])):
+            raise StageError(
+                f"No camera can stand there: at least {CLEAR_M:g} m from the road's edge, {BAND_M:g} m at most"
+            )
+        self._edit_stage_file(st.name, lambda text: set_text(text, new))
+        return self._replay_saved(st, view)
 
     # --- trees and buildings from the LiDAR (GUI Terrain step): [scenery], kept like the roadside choices ---
     def scenery(self, key: str) -> dict:

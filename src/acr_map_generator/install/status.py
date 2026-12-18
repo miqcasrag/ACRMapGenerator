@@ -186,7 +186,7 @@ def menu_location(location: dict, options: dict, rows: dict) -> dict:
 
 def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict) -> dict:
     """Per stage (label, stage id): its ACR id, its Stage IR and whether it is installed:
-    - "no_ir": no Stage IR yet (6 · Build makes it);
+    - "no_ir": no Stage IR yet (7 · Build makes it);
     - "none": not installed;
     - "installed": installed from the Stage IR as it is, with these options;
     - "outdated": installed, but the Stage IR was built again since, the project's name changed, its spec has no sky

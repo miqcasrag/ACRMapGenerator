@@ -29,8 +29,10 @@ body:
         - 2 · Terrain
         - 3 · Props
         - 4 · Pacenotes
-        - 6 · Build
-        - 7 · Install
+        - 5 · Cameras
+        - 6 · Menu
+        - 7 · Build
+        - 8 · Install
         - In the game
         - Other, or not sure
     validations:

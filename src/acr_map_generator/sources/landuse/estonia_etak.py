@@ -5,8 +5,7 @@ Where a layer has an area, `tyyp_tekst` says which sort it is (CLASSES). The are
 Layers that give no class are not asked for: water, roads, buildings, and the lines (rows of trees, hedges), too narrow
 for the ground's triangles in the game.
 
-Usually 1 to 3 s a layer, at times up to 26 s, an empty one too: TIMEOUT_S is long. An answer holds 5000 objects at
-most, the next ones come with STARTINDEX.
+Usually 1 to 3 s a layer, at times up to 26 s, an empty one too: a request waits 90 s (wfs.py's default).
 
 Licence: the board's open data licence (1 January 2025): commercial use and redistribution allowed, with the source and
 the date the data was obtained named, and a link to the licence.
@@ -14,21 +13,10 @@ the date the data was obtained named, and a link to the licence.
 
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
-from threading import Event
-
-import requests
-
-from ...core.area import Area
 from ...core.land_cover import FIELD
-from ...core.registry import USER_AGENT, SourceInfo, register
-from ..terrain.estonia_maaruum import CRS, ENVELOPE, LICENCE, LICENCE_URL, to_lest
-
-URL = "https://gsavalik.envir.ee/geoserver/etak/ows"
-TIMEOUT_S = (10, 90)  # to connect, to answer
-PAGE = 5000  # objects per answer, the server's cap
-WORKERS = 3  # layers asked for at once
+from ...core.registry import SourceInfo, register
+from ..terrain.estonia_maaruum import CRS, ENVELOPE, LICENCE, LICENCE_URL
+from .wfs import Layer, WfsLandUse
 
 # layer -> its sorts of land (tyyp_tekst) -> the class (core/land_cover.py); "": known, no class of its own yet
 CLASSES: dict[str, dict[str, str]] = {
@@ -51,7 +39,7 @@ CLASSES: dict[str, dict[str, str]] = {
 }
 
 
-class EstoniaEtak:
+class EstoniaEtak(WfsLandUse):
     info = SourceInfo(
         id="ee_etak",
         kind="landuse",
@@ -64,107 +52,9 @@ class EstoniaEtak:
         country="EE",
         envelope=ENVELOPE,
     )
-    params = {"layers": sorted(CLASSES)}  # what is fetched: another list fetches again
-
-    def covers(self, area: Area) -> bool:
-        return self.info.covers(area)
-
-    def fetch(self, area: Area, out_dir: Path) -> Path:
-        raise NotImplementedError("fetched along the route only: process/landuse.py")
-
-    def features(self, bbox: tuple[float, float, float, float], crs: str) -> list[dict]:
-        out = [f for got in self._each(self._layer, to_lest(bbox, crs)) for f in got]
-        if crs != CRS:
-            from rasterio.warp import transform_geom
-
-            for f in out:
-                f["geometry"] = transform_geom(CRS, crs, f["geometry"])
-        return out
-
-    def _each(self, ask, *args) -> list:
-        """ask(layer, *args) of every layer, WORKERS at once. The first that fails ends it, its layer noted: the layers not
-        asked for yet are left, as each could wait as long again."""
-        failed = Event()
-
-        def one(layer: str):
-            if failed.is_set():
-                return None
-            try:
-                return ask(layer, *args)
-            except Exception as e:
-                failed.set()
-                e.add_note(f"layer {layer}")
-                raise
-
-        with ThreadPoolExecutor(WORKERS) as pool:
-            return list(pool.map(one, self.params["layers"]))
-
-    def _layer(self, layer: str, box: tuple[float, float, float, float]) -> list[dict]:
-        out: list[dict] = []
-        while True:
-            page = self._get(
-                {
-                    "REQUEST": "GetFeature",
-                    "TYPENAMES": f"etak:{layer}",
-                    "OUTPUTFORMAT": "application/json",
-                    "SRSNAME": CRS,
-                    "BBOX": ",".join(f"{v:.1f}" for v in box) + f",{CRS}",
-                    "COUNT": PAGE,
-                    "STARTINDEX": len(out),
-                }
-            )
-            got = page["features"]
-            out += got
-            if not got or len(out) >= int(page.get("numberMatched") or 0):
-                break
-        return [
-            {
-                "id": f"{layer}.{f['properties']['etak_id']}",
-                "layer": layer,
-                "type": f["properties"].get("tyyp_tekst") or "",
-                "geometry": f["geometry"],
-            }
-            for f in out
-            if f.get("geometry")
-        ]
-
-    def _get(self, params: dict, timeout=TIMEOUT_S) -> dict:
-        """The service's answer, asked for a second time where it says it failed (not where it did not answer)."""
-        for last in (False, True):
-            r = requests.get(
-                URL,
-                params={"SERVICE": "WFS", "VERSION": "2.0.0", **params},
-                headers={"User-Agent": USER_AGENT},
-                timeout=timeout,
-            )
-            if r.status_code < 500 or last:
-                break
-        r.raise_for_status()
-        return r.json()  # an error told with 200 is XML: a ValueError
-
-    def classify(self, feature: dict) -> str | None:
-        return CLASSES.get(feature["layer"], {}).get(feature["type"])
-
-    def answers(self, bbox: tuple[float, float, float, float], crs: str, timeout: float = 30.0) -> bool:
-        """Every layer is asked, for one object: a layer renamed, or failing alone, fails the whole Fetch."""
-        try:
-            self._each(self._probe, to_lest(bbox, crs), timeout)
-        except (requests.RequestException, ValueError, KeyError):
-            return False
-        return True
-
-    def _probe(self, layer: str, box: tuple[float, float, float, float], timeout: float) -> None:
-        self._get(
-            {
-                "REQUEST": "GetFeature",
-                "TYPENAMES": f"etak:{layer}",
-                "OUTPUTFORMAT": "application/json",
-                "SRSNAME": CRS,
-                "BBOX": ",".join(f"{v:.1f}" for v in box) + f",{CRS}",
-                "COUNT": 1,
-            },
-            timeout,
-        )["features"]  # none there is an answer too
+    url = "https://gsavalik.envir.ee/geoserver/etak/ows"
+    crs = CRS
+    layers = tuple(Layer(f"etak:{name}", "etak_id", "tyyp_tekst", classes) for name, classes in CLASSES.items())
 
 
 register(EstoniaEtak())

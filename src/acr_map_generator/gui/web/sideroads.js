@@ -117,7 +117,7 @@ function sideRoadPopup(latlng, hit) {
     const r = p.side_roads.roads[i];
     const m = cumulativeKm(r.coords).at(-1) * 1000;
     const pick = el("select", { title: t("route.side.surface.title") }, el("option", { value: "", textContent: t("route.side.surface") }));
-    for (const s of (state.info && state.info.surfaces) || []) pick.append(el("option", { value: s.name, textContent: s.name, selected: r.surface === s.name }));
+    for (const s of (state.info && state.info.surfaces) || []) pick.append(el("option", { value: s.name, textContent: surfaceLabel(s.name), selected: r.surface === s.name }));
     // after a change the popup opens again in the same place, on what is there now
     const again = () => {
       const q = state.preview && state.preview.side_roads;
@@ -284,7 +284,7 @@ function sideRoadsNode(o) {
     const m = cumulativeKm(r.coords).at(-1) * 1000;
     // its surface: a choice in the tree (the last word of its name in the route file)
     const pick = el("select", { className: "side-surface", title: t("route.side.itsSurface.title") }, el("option", { value: "", textContent: t("route.side.surface") }));
-    for (const s of (state.info && state.info.surfaces) || []) pick.append(el("option", { value: s.name, textContent: s.name, selected: r.surface === s.name }));
+    for (const s of (state.info && state.info.surfaces) || []) pick.append(el("option", { value: s.name, textContent: surfaceLabel(s.name), selected: r.surface === s.name }));
     pick.onclick = (e) => e.stopPropagation();
     pick.onchange = () => {
       if (state.stage === o) setSideRoadSurface(i, pick.value);

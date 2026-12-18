@@ -60,6 +60,33 @@ internal static class UnvEdit
         return Rewrite(d, slots.Where(s => s.Index != slot).Append(new Unv.Slot(slot, false)), valuesAt, at, there ? 24 : 0, value);
     }
 
+    /// The property's value as its bytes are written; null when it is not (its class's default, or zero).
+    public static byte[]? Value(byte[] d, TypeMappings mappings, string cls, string owner, string property)
+    {
+        var (at, there, _, slot, _) = Find(d, mappings, cls, owner, property);
+        return there ? d.AsSpan(at, SizeAt(d, at, mappings, cls, slot)).ToArray() : null;
+    }
+
+    /// The data with the property's value (its bytes as written: numbers little-endian, a struct from Struct, an array's
+    /// count before its values) set, or put in when it is not written.
+    public static byte[] With(byte[] d, TypeMappings mappings, string cls, string owner, string property, byte[] value)
+    {
+        var (at, there, slots, slot, valuesAt) = Find(d, mappings, cls, owner, property);
+        return Rewrite(d, slots.Where(s => s.Index != slot).Append(new Unv.Slot(slot, false)), valuesAt, at, there ? SizeAt(d, at, mappings, cls, slot) : 0, value);
+    }
+
+    /// A struct's value with the given properties written (the others have the struct's defaults): its header, then their values.
+    public static byte[] Struct(TypeMappings mappings, string type, params (string property, byte[] value)[] values)
+    {
+        var slots = values.Select(v => (slot: UnvSlots.Find(mappings, type, v.property) ?? throw new InvalidDataException($"no {type}.{v.property} in the mappings"), v.value))
+            .OrderBy(v => v.slot).ToList();
+        using var ms = new MemoryStream();
+        using var w = new BinaryWriter(ms);
+        Unv.WriteHeader(w, slots.Select(v => new Unv.Slot(v.slot, false)).ToList());
+        foreach (var (_, value) in slots) w.Write(value);
+        return ms.ToArray();
+    }
+
     /// The data without the property (so it has its class's default), or as it is when the property is not written.
     public static byte[] Without(byte[] d, TypeMappings mappings, string cls, string owner, string property)
     {

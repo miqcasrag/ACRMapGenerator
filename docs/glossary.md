@@ -9,10 +9,10 @@ Four things, from the stage you design to the stage you drive. Each step of the 
 
 | | What it is | Made by | Where it is | Size |
 |---|---|---|---|---|
-| **1. The stage's design** (the project) | what you make: the line, timing, surfaces, side roads, the roadside's look, props, pacenotes, menu images. The project file (`.acrmg`), each stage's route file (`.route.geojson`) and stage file (`.toml`), your pacenote changes | you, in steps 1 to 5, kept by Save | the project folder | small |
+| **1. The stage's design** (the project) | what you make: the line, timing, surfaces, side roads, the roadside's look, props, pacenotes, menu images. The project file (`.acrmg`), each stage's route file (`.route.geojson`) and stage file (`.toml`), your pacenote changes | you, in steps 1 to 6, kept by Save | the project folder | small |
 | **2. The downloaded data** (the cache) | the open data fetched around each line (LiDAR terrain and point cloud, canopy height, aerial imagery, OSM roads) and what is computed from it | Fetch (step 1) and Build | the project's `_cache/`, each stage's `build/` | hundreds of MB a stage |
-| **3. The Stage IR** (the build's result) | the stage as data: ground, road, scenery, timing gates, calls and menu, with the data's attribution and the tool's credit. No game files in it | Build (step 6) | each stage's `stage_ir/` | about 60 to 100 MB a stage |
-| **4. The stage mod** (the files installed) | the files the game loads (`zz_acrmg_*`), made from the Stage IR by the builder with your own copy of the game, so they hold the game's own assets too | Install (step 7) | the builder work folder, installed into the game's `Paks\~mods` | |
+| **3. The Stage IR** (the build's result) | the stage as data: ground, road, scenery, timing gates, calls and menu, with the data's attribution and the tool's credit. No game files in it | Build (step 7) | each stage's `stage_ir/` | about 60 to 100 MB a stage |
+| **4. The stage mod** (the files installed) | the files the game loads (`zz_acrmg_*`), made from the Stage IR by the builder with your own copy of the game, so they hold the game's own assets too | Install (step 8) | the builder work folder, installed into the game's `Paks\~mods` | |
 
 - **To share a stage for others to change or build**, share its design (1): Settings, Export this project makes one
   zip of it, without the downloaded data or the builds. Whoever opens it fetches and builds it again.

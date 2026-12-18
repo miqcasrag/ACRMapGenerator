@@ -394,9 +394,25 @@ def _roadside_and_ground(stage: Stage, road: _Road, dtm, rock_at, surface: np.nd
     return rs_plan, ground
 
 
-def _terrain_tiles(stage: Stage, road: _Road, ground, frame: Frame, st: np.ndarray, surface, rs_plan, zones):
+def _drawn_at(s: np.ndarray, runs: list[dict], menu_surface: str) -> np.ndarray:
+    """The builder's style the road is drawn in per centreline vertex (at s), as for the loose stones (export/pebbles.py
+    drawn_styles; None: another surface, or the builder's own asphalt). runs: the road's stretches, {from_m, to_m, surface,
+    look}; before the first and past the last, theirs."""
+    from .pebbles import drawn_styles
+
+    if not runs:
+        return np.full(len(s), None, dtype=object)
+    drawn = drawn_styles([{**r, "style": look_style(r["surface"], r.get("look"))} for r in runs], menu_surface)
+    at = np.searchsorted([r["to_m"] for r in runs], s, side="right").clip(0, len(runs) - 1)
+    return np.array(drawn, dtype=object)[at]
+
+
+def _terrain_tiles(
+    stage: Stage, road: _Road, ground, frame: Frame, st: np.ndarray, surface, rs_plan, zones, drawn=None
+):
     """The road-adaptive terrain mesh's tiles: the road found as an area (side roads, junction corners) is road in the
-    mesh too; painted lines on the tarmac ([road_lines]); the roadside's ditches, verge looks and edge strips."""
+    mesh too; painted lines on the tarmac ([road_lines]); the roadside's ditches, verge looks and edge strips. drawn: the
+    road's style per centreline vertex (_drawn_at), which a gravel ditch beside a dirt road takes the soil of."""
     from ..process.surface import SurfaceLabels
 
     labels = SurfaceLabels(stage.area)
@@ -425,7 +441,7 @@ def _terrain_tiles(stage: Stage, road: _Road, ground, frame: Frame, st: np.ndarr
         zones=zones,
         extra_road=extra,
         verge_mid=rs_plan.verge_mid() if rs_plan is not None else None,
-        verge_look=rs_plan.verge_look() if rs_plan is not None else None,
+        verge_look=rs_plan.verge_look(drawn) if rs_plan is not None else None,
         verge_open=(rs_plan.excluded["left"], rs_plan.excluded["right"]) if rs_plan is not None else None,
         edge_strip=rs_plan.edge_strip_widths() if rs_plan is not None else None,
         road_lines=paint,
@@ -689,10 +705,16 @@ def export_stage_ir(
         if r["to_m"] > start and r["from_m"] < finish
     ]
     menu_surface = stage.menu_surface(timed)  # ACR menu category and mix over the timed length
+    # the road's look per vertex: a gravel ditch beside dirt is drawn in its soil
+    drawn = _drawn_at(s, runs, menu_surface["category"])
     tree = cKDTree(g.c3[:, :2])
     pos, prims = fit_terrain(
         lambda zones: _collision(
-            _terrain_tiles(stage, road, ground, frame, st, surface, rs_plan, zones), tree, frame, rock_at, surfaces
+            _terrain_tiles(stage, road, ground, frame, st, surface, rs_plan, zones, drawn),
+            tree,
+            frame,
+            rock_at,
+            surfaces,
         )
     )
     tri_total = sum(len(v) for v in prims.values())

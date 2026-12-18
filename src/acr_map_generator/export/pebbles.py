@@ -15,6 +15,9 @@ game's asphalt wears off into loose stones over a strip of 2 m that begins 0.4 m
 On Wales' gravel (STREWN; measured on Hafren South and North): single stones too, half in the ground, in loose clumps: many along
 both sides, a ridge of them in the middle and few in the two tracks between.
 
+On the dirt roads, which the game has none of: fewer of Loutraki's patches on the light and the stony dirt, fewer of Wales'
+single stones on the dark and the red one (DIRT_STONES).
+
 They are decor (nothing to collide with) of their own kind, "on_surface": the builder leaves other decor out that
 reaches into the road, but a template so marked only when it stands higher than a car drives over."""
 
@@ -169,6 +172,32 @@ STREWN = {
         bare=0.10,
     ),
 }
+
+
+def _fewer(look, share: float, material: str | None = None):
+    """A look (Look or Strewn) with that share of another's stones, in another material if given."""
+    if isinstance(look, Strewn):
+        out = look._replace(inside=tuple(share * n for n in look.inside), beyond=share * look.beyond,
+                            ridge=tuple(share * n for n in look.ridge))  # fmt: skip
+    else:
+        out = look._replace(patches={
+            name: p._replace(inside=tuple(share * n for n in p.inside), beyond=tuple(share * n for n in p.beyond))
+            for name, p in look.patches.items()
+        })  # fmt: skip
+    return out._replace(material=material) if material else out
+
+
+# dirt roads, which the game has none of. The two lighter soils: some of Loutraki's patches, pale as they are. The dark and
+# the red one: Loutraki's pale patches look strewn on them, so Wales' single stones, half in the ground, fewer than on its
+# gravel: its grey ones on the dark forest road (as on Hafren's dark gravel), the same stones in Alsace's warmer, less grey
+# material on the red clay. The builder lays the game's stone materials as they are (no tinted copies), so each soil takes
+# the set whose colour sits best on it
+DIRT_STONES = 0.4  # of Wales' on the dark and the red dirt
+LOOKS["gravel_dirt"] = _fewer(LOOKS["gravel_fine"], 0.15)
+LOOKS["gravel_dirt_stony"] = _fewer(LOOKS["gravel_fine"], 0.5)
+STREWN["gravel_dirt_dark"] = _fewer(STREWN["gravel_hard"], DIRT_STONES)
+STREWN["gravel_dirt_red"] = _fewer(STREWN["gravel_hard"], DIRT_STONES, _ALSACE.material)
+
 STREWN_HALF = (
     2.05  # m: half the road those densities were measured on: on a wider one its sides and tracks are wider too
 )

@@ -168,19 +168,21 @@ def road_style(ir: Path, look: dict[str, str] | str | None = None) -> str | None
 
 
 def looks_used(ir: Path) -> list[dict]:
-    """The looks a Stage IR's road is drawn with, most of the road first: [{kind, style, text, km}] (style None: the
-    kind's own, text: what it looks like, core/surfaces.py ROAD_LOOKS); [] for an IR from before the looks per
+    """The looks a Stage IR's road is drawn with, most of the road first: [{kind, style, look, text, km}] (style, look
+    None: the kind's own; text: what it looks like, core/surfaces.py ROAD_LOOKS); [] for an IR from before the looks per
     stretch."""
     from ..core.surfaces import ROAD_AUTO, ROAD_LOOKS
 
     styles = (ir_head(ir) or {}).get("styles")
     if not styles:
         return []
+    look = {by[k][0]: key for key, by in ROAD_LOOKS.items() for k in by}
     text = {by[k][0]: by[k][1] for by in ROAD_LOOKS.values() for k in by}
     out = [
         {
             "kind": kind,
             "style": st,
+            "look": look.get(st),
             "text": text.get(st, st) if st else f"{kind}: its own ({ROAD_AUTO[kind]})",
             "km": m / 1000,
         }
@@ -335,4 +337,5 @@ def spec_args(
         args.append("-EdgePosts")
     if marshals:
         args.append("-Marshals")
+    args.append("-ReplayCameras")  # always: without it the replay's cameras stay beside the host level's road (#2)
     return args

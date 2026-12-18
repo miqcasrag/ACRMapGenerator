@@ -9,7 +9,6 @@
 const notes = {
   layer: L.layerGroup(),
   view: null, // pacenote_view() of the selected stage
-  saved: [], // the Route step's overlays, hidden while this step shows
   undo: [], // {edits, versions, crests} before each change (Ctrl+Z)
 };
 
@@ -162,19 +161,8 @@ const callText = (c) =>
         : "finish";
 
 notes.enter = function () {
-  for (const id of ["tools-view", "tools-edit"]) {
-    const b = document.getElementById(id);
-    if (b) b.style.display = "none";
-  }
-  $("route-views").hidden = true;
-  state.routeStale = true;
-  // the Route step's drawing, hidden here: the overview too (the route file's lines, in the location's colour)
-  const step1 = [layers.route, layers.overview, layers.marks, layers.osm, layers.drawn, layers.side, ...Object.values(lidarLayers), highlight, lineLayer];
-  notes.saved = step1.filter((g) => map.hasLayer(g));
-  notes.saved.forEach((g) => map.removeLayer(g));
+  hideRoute();
   notes.layer.addTo(map);
-  for (const id of ["stage-box", "location-edit", "toml-panel"]) $(id).hidden = true;
-  $("legend").hidden = true;
   $("notes-box").hidden = false;
   $("notes-switch").hidden = false;
   $("notes-mapplay").hidden = false;
@@ -192,17 +180,10 @@ notes.leave = function () {
   notes.playStop();
   notes.timelineMark(null);
   $("notes-switch").hidden = true;
-  for (const id of ["tools-view", "tools-edit"]) {
-    const b = document.getElementById(id);
-    if (b) b.style.display = "";
-  }
   map.closePopup();
   map.removeLayer(notes.layer);
-  notes.saved.forEach((g) => g.addTo(map));
-  notes.saved = [];
   $("notes-box").hidden = true;
-  $("legend").hidden = true;
-  $("route-views").hidden = false;
+  showRoute();
 };
 
 // no stage chosen (the location): every stage's line, each one a click away, and no calls
@@ -218,19 +199,7 @@ notes.none = function (keepView = true) {
   $("notes-title").textContent = "Pacenotes";
   $("notes-meta").replaceChildren(el("div", { className: "muted", textContent: t("pacenotes.pickStage") }));
   $("notes-list").replaceChildren();
-  const shownStages = state.outlines.filter((o) => state.visible.has(o.label) && o.trace && o.trace.length > 1);
-  for (const o of shownStages) {
-    L.polyline(o.trace.map(ll), { color: stageColor(o), weight: 4, opacity: 0.9 })
-      .bindTooltip(`${shown(o)} · ${km(o.length_km)}`, { sticky: true })
-      .on("click", () => notes.select(o))
-      .addTo(notes.layer);
-    L.tooltip({ permanent: true, direction: "center", className: "mark-label" })
-      .setLatLng(ll(o.trace[Math.floor(o.trace.length / 2)]))
-      .setContent(shown(o))
-      .addTo(notes.layer);
-  }
-  const all = shownStages.flatMap((o) => o.trace.map(ll));
-  if (!keepView && all.length > 1) map.fitBounds(L.latLngBounds(all).pad(0.08));
+  stageLines(notes.layer, notes.select, keepView);
 };
 
 notes.select = async function (o, keepView = false) {
@@ -1430,29 +1399,13 @@ notes.setMode = async function (mode) {
     }
   }
 };
-// the 3D view (orbit or drive) needs the stage's Stage IR (its terrain) for the line as it is now: when it has none,
-// or the line changed, it is built on demand (asked first; in the background, then the view opens). False: not now.
-notes.ensureIr = async function (o, mode) {
-  await refreshStates();
-  if (!ir3dNeed(o.label)) return true;
-  if (build.job && build.job.running) {
-    setStatus(t("pacenotes.ir.busy"));
-    return false;
-  }
-  const s = build.states[o.label] || {};
-  const fetches = (s.todo || []).filter((k) => FETCH_STEPS.includes(k));
-  const what = fetches.length ? t("pacenotes.ir.fetchFirst", { steps: fetches.join(", ") }) : t("pacenotes.ir.quick");
-  if (!confirm(t("pacenotes.ir.confirm", { stage: shown(o), what }))) return false;
-  await startBuild([o.label], ["stage_ir"], false);
-  if (!(build.job && build.job.running)) return false; // not started (edits not saved, or an error)
-  build.whenDone = async (j) => {
-    if (j.state !== "done" || state.stepNo !== STEP.notes || state.stage !== o) return;
+// the 3D view (orbit or drive) needs the stage's Stage IR (build.js ensureStageIr). False: not now.
+notes.ensureIr = (o, mode) =>
+  ensureStageIr(o, "pacenotes", async () => {
+    if (state.stepNo !== STEP.notes) return;
     await notes.select(o, true); // the calls again, now with their places in 3D (line_xz)
     notes.setMode(mode);
-  };
-  setStatus(t("pacenotes.ir.building", { stage: shown(o) }));
-  return false;
-};
+  });
 notes.show3d = async function () {
   const o = state.stage;
   if (!o || !window.viewer3d) return;

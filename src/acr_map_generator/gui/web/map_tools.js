@@ -171,6 +171,7 @@ async function fillLidar(kind) {
   if (state.stage !== o || !map.hasLayer(g)) return;
   if (!v.exists)
     return setStatus(t(VIEW_BUILT.includes(kind) ? "map.lidar.noneBuild" : "map.lidar.noneFetch", { stage: shown(o), what: t(LIDAR[kind].title) }));
+  g.clearLayers(); // asked for twice at once (shown on the map, then filled): the pictures once
   if (kind === "ir") return drawIr(v, g);
   if (kind === "cover") landCover.show(v);
   for (const t of v.tiles) L.imageOverlay(t.url, [t.south_west, t.north_east], { opacity: LIDAR[kind].opacity, interactive: false, pane: "lidar" }).addTo(g);

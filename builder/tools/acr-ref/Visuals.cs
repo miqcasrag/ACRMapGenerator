@@ -272,6 +272,8 @@ internal static partial class Visuals   // fork extension: partial (Visuals.IrOb
         if (opt.Textured)
         {
             ground = "textured";
+            // fork extension: the dirt roads' materials written, each look's `road` set to its own (RoadSoil)
+            RoadSoil.Apply(opt, [(opt.Style ?? "road", "road", cfg), .. styledRoads.Select(x => (x.Style, "road:" + x.Style, x.Cfg))], dr2, openGame, r);
             r["textured"] = RoadUv.Apply(ir, pl, cfg, road);
             if (styledRoads.Count > 0)   // fork extension
                 r["textured"]!["road_styles"] = new JsonObject(styledRoads.Select(x =>
@@ -531,6 +533,7 @@ internal static partial class Visuals   // fork extension: partial (Visuals.IrOb
         int f0 = CheckBody(cell, ir, pl, cfg, opt, w, visualsReport, probe);
         f0 += CheckNativeGround(cell, w, visualsReport, legacyRoot);   // fork extension: only with a native ground in the report
         if (opt.Dr2 && legacyRoot is not null) f0 += CheckDr2(cell, cfg, opt, w, legacyRoot, visualsReport, packageRootOverride);
+        f0 += RoadSoil.Check(cell, w, visualsReport, legacyRoot);   // fork extension: the dirt roads' materials, when the report has any
         return f0;
     }
 

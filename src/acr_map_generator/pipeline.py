@@ -106,10 +106,21 @@ def _reach(st: Stage):
     return build_reach(st)
 
 
+def _terrain(st: Stage) -> Path:
+    from .process.shafts import fill_shafts
+
+    out = _fetch("terrain")(st)
+    fill_shafts(st, tiles_too=False)  # the corridor's are fetched later
+    return out
+
+
 def _corridor(st: Stage):
     from .process.corridor import fetch_corridor
+    from .process.shafts import fill_shafts
 
-    return fetch_corridor(st)
+    out = fetch_corridor(st)
+    fill_shafts(st)
+    return out
 
 
 def _corridor_params(st: Stage) -> dict:
@@ -346,6 +357,18 @@ def _stage_ir_outputs(st: Stage) -> list[Path | None]:
     return [ir_dir(st, irc.variant_id(v)) / "stage.json" for v in irc.variants] if irc else []
 
 
+def _replay_cameras(st: Stage):
+    from .export.replay_cameras import write_all
+
+    return write_all(st)
+
+
+def _replay_cameras_outputs(st: Stage) -> list[Path | None]:
+    from .export.replay_cameras import FILE
+
+    return [stage.parent / FILE for stage in _stage_ir_outputs(st)]
+
+
 def _stage_params(st: Stage) -> dict:
     """Stage-file content the exports depend on (not the route geometry, which the route step covers), and the road's
     edges drawn by hand (the route file's)."""
@@ -381,9 +404,8 @@ CENTRELINE_CODE = _code(
 )
 
 STEPS: list[Step] = [
-    Step(
-        "terrain", (), _area_params("terrain"), _fetch("terrain"), _layer("terrain"), doc="base DTM for the stage area"
-    ),
+    # no code= for the shafts filled in it: that would download it again, and the corridor step fills them too
+    Step("terrain", (), _area_params("terrain"), _terrain, _layer("terrain"), doc="base DTM for the stage area"),
     Step("roads", (), _area_params("roads"), _fetch("roads"), _layer("roads"), doc="OSM roads for the stage area"),
     Step(
         "route",
@@ -437,6 +459,7 @@ STEPS: list[Step] = [
         _corridor,
         _layer("terrain_fine"),
         source=("terrain_fine", "terrain"),
+        code=("process/shafts.py", "core/tiles.py", "core/raster.py"),
         doc="0.5 m DTM around the route and its side roads",
     ),
     Step(
@@ -498,6 +521,7 @@ STEPS: list[Step] = [
             "process/landuse.py",
             "process/imagery.py",
             "core/land_cover.py",
+            "sources/landuse/wfs.py",
             "{landuse}",
         ),
         doc="what the ground beside the road is (field, meadow, forest, ...): the outlines, the fields by the photo",
@@ -538,7 +562,14 @@ STEPS: list[Step] = [
         _package,
         _package_outputs,
         code=_code(
-            ("export/package.py", "export/terrain_mesh.py", "export/gltf.py", "export/images.py"), CENTRELINE_CODE
+            (
+                "export/package.py",
+                "export/terrain_mesh.py",
+                "export/road_outline.py",
+                "export/gltf.py",
+                "export/images.py",
+            ),
+            CENTRELINE_CODE,
         ),
         doc="stage package (glb tiles, spline, metadata)",
         optional=lambda st: st.config.export.package is not None,
@@ -583,6 +614,7 @@ STEPS: list[Step] = [
                 "core/laz.py",
                 "export/game_assets.py",
                 "export/terrain_mesh.py",
+                "export/road_outline.py",
                 "export/banks.py",
                 "export/gltf.py",
                 "export/vista.py",
@@ -595,6 +627,16 @@ STEPS: list[Step] = [
             CENTRELINE_CODE,
         ),
         doc="Stage IR v2 for the ACR builder",
+        optional=lambda st: st.config.export.stage_ir is not None,
+    ),
+    Step(
+        "replay_cameras",
+        ("stage_ir",),  # in its folder, which that step makes anew: the two are always of the same stage
+        lambda st: st.config.replay.model_dump(),
+        _replay_cameras,
+        _replay_cameras_outputs,
+        code=("export/replay_cameras.py", "export/mesh_ground.py", "core/replay.py"),
+        doc="the replay's cameras beside the road, where they see the car",
         optional=lambda st: st.config.export.stage_ir is not None,
     ),
 ]

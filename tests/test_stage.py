@@ -303,6 +303,58 @@ def test_every_look_has_a_builder_style():
             assert style in textured and style.startswith(surface.lower()), (look, surface)
 
 
+def test_a_dirt_look_is_three_soils_on_elatias_road():
+    """config/visuals.toml's dirt roads as the builder's RoadSoil.cs reads them, and their names in each language."""
+    import json
+    import tomllib
+    from pathlib import Path
+
+    from acr_map_generator.core.stage import ROAD_LOOKS
+
+    root = Path(__file__).parents[1]
+    text = (root / "builder" / "config" / "visuals.toml").read_text(encoding="utf-8")
+    config = tomllib.loads(text[: text.index("[checks]")])
+    textured, template = config["textured"], config["dr2_textures"]["soil_mic_template"]
+    looks = {look: by["Gravel"][0] for look, by in ROAD_LOOKS.items() if look.startswith("dirt")}
+    soils = {name for name, own in textured.items() if isinstance(own, dict) and "soil_texture_1" in own}
+    assert set(looks.values()) == soils and len(soils) == 4
+    layout = {k: v for k, v in textured["gravel_elatia"].items() if k.startswith("road")}
+    assert layout["road"] == template
+    sizes = {"Tile": 2, "AlbedoControls": 3, "Color": 3}
+    known = {f"soil_texture_{i}" for i in (1, 2, 3)}
+    known |= {f"soil_Layer{i}{part}" for i in (1, 2, 3) for part in (*sizes, "HeightContrast")}
+    known |= {f"soil_RoadHeightBlend_{part}" for part in ("CenterMultiply", "CenterPower")}
+    known |= {f"soil_RoadHeightBlend_Layer{i}HeightValue" for i in (1, 2, 3)}
+    # what each look is named after: the soil in its wheel tracks, and red's loose soil (as tracks it shows ribs)
+    tracks = {
+        "gravel_dirt": "T_DirtGround_01_BC",
+        "gravel_dirt_stony": "T_DirtGround_01_BC",
+        "gravel_dirt_dark": "T_TrampledSoil_BC",
+        "gravel_dirt_red": "T_TrampledSoil_BC",
+    }
+    assert textured["gravel_dirt_stony"]["soil_texture_2"].endswith("/T_SoilAndGravel_01_BC")
+    assert textured["gravel_dirt_red"]["soil_texture_2"].endswith("/T_DryMudGroundVbigfc2lw_C")
+    for name in soils:
+        own = textured[name]
+        # its UVs and edge are that road's
+        assert {k: v for k, v in own.items() if k.startswith("road")} == layout, name
+        textures = [own[f"soil_texture_{i}"] for i in (1, 2, 3)]
+        assert len(set(textures)) == 3, name
+        assert textures[0].endswith("/" + tracks[name]), name
+        assert {k for k in own if k.startswith("soil_")} <= known, name
+        assert all(t.startswith("/Game/") and t.endswith(("_BC", "_B", "_C")) for t in textures), name
+        for i in (1, 2, 3):
+            for part, n in sizes.items():
+                assert len(own[f"soil_Layer{i}{part}"]) == n, (name, i, part)
+    for code in ("en", "ko"):
+        web = root / "src" / "acr_map_generator" / "gui" / "web"
+        names = json.loads((web / "locales" / code / "map.json").read_text(encoding="utf-8"))
+        shown = {look: names[f"map.look.name.{look}"] for look in looks}
+        assert len({s.split(":")[0] for s in shown.values()}) == 4
+        if code == "en":
+            assert shown == {look: ROAD_LOOKS[look]["Gravel"][1] for look in looks}
+
+
 def test_no_look_draws_a_straight_line_beside_gravel():
     import tomllib
     from pathlib import Path
@@ -318,13 +370,18 @@ def test_no_look_draws_a_straight_line_beside_gravel():
     textured = tomllib.loads(text[: text.index("[checks]")])["textured"]
     styles = {name: {**textured, **own} for name, own in textured.items() if isinstance(own, dict)}
     blends = {name: style for name, style in styles.items() if style.get("road_edge_blend")}
-    assert {"gravel", "gravel_hard", "gravel_fine", "gravel_elatia"} <= set(blends)
+    dirt = {name for name in styles if name.startswith("gravel_dirt")}
+    assert {"gravel", "gravel_hard", "gravel_fine", "gravel_elatia"} | dirt <= set(blends) and len(dirt) == 4
     for name, style in blends.items():
         mix = style["road_edge_blend_mix"]
         for height in (0, 0.25, 0.5, 0.75, 1):
             assert ground(mix, 0, height) == 0 and ground(mix, 0.9, height) == 1, (name, height)
         assert style["road_edge_ragged_m"] > 0, name
     assert styles["ditch_gravel"]["road_edge_ragged_m"] > 0
+    for name in ("dirt", "dirt_stony", "dirt_dark", "dirt_red"):  # beside a dirt road: worn into the bank as gravel's
+        assert {k: v for k, v in styles[f"ditch_{name}"].items() if k != "road_edge_ground"} == {
+            k: v for k, v in styles["ditch_gravel"].items() if k != "road_edge_ground"
+        }, name
     assert ground([1, 1, 2, 3], 0, 0.75) > 0  # the game's own roadsides: grass at full on the inner line
 
 
@@ -446,3 +503,23 @@ def test_the_terrain_sliders_stay_within_what_the_stage_file_takes():
                     assert hi <= m.le, (table, key)
                 elif isinstance(m, at.Lt):
                     assert hi < m.lt, (table, key)
+
+
+def test_a_gravel_ditch_beside_a_dirt_road_is_drawn_in_its_soil():
+    """Each dirt look's gravel ditch (core/surfaces.py DIRT_DITCHES) has a lining in the builder: the soil of the road's
+    loose middle and sides (its soil_texture_2), its edge worn into the bank in the same."""
+    import tomllib
+    from pathlib import Path
+
+    from acr_map_generator.core.surfaces import DIRT_DITCHES, OTHER_MESH_MATERIALS
+
+    text = (Path(__file__).parents[1] / "builder" / "config" / "visuals.toml").read_text(encoding="utf-8")
+    textured = tomllib.loads(text[: text.index("[checks]")])["textured"]
+    for style, mat in DIRT_DITCHES.items():
+        code = OTHER_MESH_MATERIALS[mat][0]
+        lining = textured[f"ground_look_{code}"]
+        soil = textured[style]["soil_texture_2"]
+        assert textured[f"ground_{lining}_texture"] == soil, style
+        assert textured[f"ditch_{lining}"]["road_edge_ground"] == soil, style
+        assert textured[f"ground_{lining}_tile_m"] > 0
+        assert code not in textured["road_edge_open_codes"]  # a lining, not the ground beside it

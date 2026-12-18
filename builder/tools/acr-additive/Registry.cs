@@ -67,6 +67,13 @@ internal sealed class StageSpec
         public string? StageName;
         public float? Length;              // km, menu only (the HUD uses the route spline)
         public List<string>? DataLayers;   // DT_DataLayers rows; default: the template's
+        public GeoSpec? Start;             // fork extension: the stage's start in degrees, the menu's StartLocation (MenuInfo.cs); null = the template's
+    }
+
+    public sealed class GeoSpec
+    {
+        public double Latitude;
+        public double Longitude;
     }
 
     /// Loads a spec. Stage display names are not stored in the (committed) specs: a ported stage's empty Track.Name /
@@ -172,8 +179,9 @@ internal static class Registry
 
         foreach (var s in specs) Add(s, t, schema, vanillaKeys);
         foreach (var s in specs.Where(s => s.Menu is not null)) AddMenu(s, t, schema, vanillaKeys, irRoot);
-        MenuSurfaces.Apply(specs, t, schema, irRoot);   // fork extension: a mixed IR stage's surface split (MenuSurfaces.cs)
+        MenuSurfaces.Apply(specs, t, schema, irRoot);   // fork extension: the sectors' surfaces and a mixed stage's split (MenuSurfaces.cs)
         Weather.Apply(specs, t, schema);                // fork extension: the weather of the stage's region (Weather.cs)
+        MenuInfo.Apply(specs, t, schema);               // fork extension: the stage's own start location (MenuInfo.cs)
 
         foreach (var (table, file, _) in tables)
         {

@@ -72,6 +72,9 @@ internal sealed class Toml
         return true;
     }
 
+    /// fork extension: a key given another value (RoadSoil: a look's `road`).
+    public void Set(string section, string key, object value) => Section(section)[key] = value;
+
     public IReadOnlyDictionary<string, object> this[string section] => _t.TryGetValue(section, out var s) ? s : new();
     public string Str(string section, string key) => this[section].TryGetValue(key, out var v) && v is string s ? s : throw new KeyNotFoundException($"[{section}] {key}");
     public double Num(string section, string key) => this[section].TryGetValue(key, out var v) && v is double d ? d : throw new KeyNotFoundException($"[{section}] {key}");

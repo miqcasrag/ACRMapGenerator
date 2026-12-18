@@ -1,6 +1,6 @@
 """The ground's look in the game: the game's own tiling textures instead of the aerial imagery.
 
-A stage file's [native_ground] (the app's 2 · Terrain, Ground look): off by default. On, 7 · Install builds the stage
+A stage file's [native_ground] (the app's 2 · Terrain, Ground look): off by default. On, 8 · Install builds the stage
 with the builder's native ground (builder/config/native-ground.toml, tools/acr-ref/NativeGround.cs; gen-ir-spec.ps1
 -NativeGround): each terrain triangle drawn with one of the game's own ground textures by its surface code (the verge),
 its slope (dirt on banks, rock on the steepest faces) or the default (grass), several textures of a class mixed in
@@ -165,7 +165,7 @@ def block(cfg: dict) -> str:
 
     head = (
         "[native_ground]  # the ground in the game's own textures, not the aerial imagery: 2 · Terrain's Ground look;"
-        " Install (7) uses it (docs/stage-format.md)\n"
+        " Install (8) uses it (docs/stage-format.md)\n"
     )
     return head + "".join(f"{k} = {lit(v)}\n" for k, v in keys.items()) + "\n"
 
@@ -361,7 +361,7 @@ def spec_entry(value: str | None) -> dict | None:
 
 
 def spec_matches(spec: dict, value: str | None) -> bool:
-    """Whether a built spec's NativeGround is the one a stage's -NativeGround value makes (7 · Install: the ground's
+    """Whether a built spec's NativeGround is the one a stage's -NativeGround value makes (8 · Install: the ground's
     look changed since the stage was installed)."""
     have = spec.get("NativeGround") or None
     if have is not None and not have.get("Enabled"):

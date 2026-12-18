@@ -154,6 +154,30 @@ def test_a_placed_ditch_keeps_its_own_depth_and_lining():
     assert OTHER_MESH_MATERIALS["ditch_earth"] == ("DitchEarth", "PM_SurfaceGrass")
 
 
+def test_a_gravel_ditch_beside_a_dirt_road_is_of_its_soil():
+    """Wales' grey gravel stands out beside a dirt road: there a gravel ditch is drawn in the road's soil, and still drives
+    as gravel; concrete and earth stay as they are, and so does gravel beside another road."""
+    from acr_map_generator.core.surfaces import DIRT_DITCHES, OTHER_MESH_MATERIALS, ROAD_LOOKS
+
+    cl, hw, cf = road()
+    runs = [
+        {"kind": "ditch", "side": "left", "from_m": 20.0, "to_m": 150.0, "finish": "concrete"},
+        {"kind": "ditch", "side": "left", "from_m": 200.0, "to_m": 380.0, "finish": "gravel"},
+        {"kind": "ditch", "side": "right", "from_m": 200.0, "to_m": 380.0, "finish": "earth"},
+    ]
+    plan = rs.plan_roadside(Terrain(), cl, hw, cf, RoadsideConfig(enabled=True), seed="t", runs=runs)
+    a, b = (plan.s >= 20) & (plan.s <= 150), (plan.s >= 200) & (plan.s <= 380)
+    dirt = {by["Gravel"][0] for look, by in ROAD_LOOKS.items() if look.startswith("dirt")}
+    assert set(DIRT_DITCHES) == dirt
+    for style, mat in DIRT_DITCHES.items():
+        styles = np.where(plan.s < 300, style, "gravel_fine").astype(object)
+        left, right = plan.verge_look(styles)
+        assert set(left[a]) == {"ditch_concrete_hard"} and set(right[b]) == {"ditch_earth"}
+        assert set(left[b & (plan.s < 300)]) == {mat} and set(left[b & (plan.s >= 300)]) == {"ditch_gravel"}
+        assert OTHER_MESH_MATERIALS[mat][1] == OTHER_MESH_MATERIALS["ditch_gravel"][1]  # drives as the gravel ditch
+    assert [list(x) for x in plan.verge_look()] == [list(x) for x in plan.verge_look([None] * len(plan.s))]
+
+
 def test_kinds_can_be_turned_off():
     cl, hw, cf = road()
     cfg = RoadsideConfig(enabled=True, ditches=False, guardrails=False, walls=False)

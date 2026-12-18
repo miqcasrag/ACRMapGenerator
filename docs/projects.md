@@ -18,11 +18,14 @@ everything the app fetches and builds from it, is in that folder.
 ```
                       you                                  the app
  1 Route      draw the line, its marks ───── Fetch ───► data around the line, centre line measured on it
- 2 Pacenotes  change, add, remove calls ◄──────────────  calls computed from the centre line
- 3 Menu       images, descriptions, credits
- 4 Terrain    road surfaces and look, guardrails, ditches, walls
- 5 Build                                     ─────────► Stage IR: ground, scenery, road, gates, calls, menu
- 6 Install                                   ─────────► the builder makes the ACR mod from the Stage IR
+ 2 Terrain    surfaces and their look,  ◄──────────────  roadside, trees and buildings found in the data
+              roadside runs
+ 3 Props      move, add, remove props   ◄──────────────  guardrails, rally-day signs, tape, spectators placed by rules
+ 4 Pacenotes  change, add, remove calls ◄──────────────  calls computed from the centre line
+ 5 Cameras    move, lock, turn off      ◄──────────────  replay cameras placed where they see the car
+ 6 Menu       images, descriptions, credits
+ 7 Build                                     ─────────► Stage IR: ground, scenery, road, gates, calls, cameras, menu
+ 8 Install                                   ─────────► the builder makes the ACR mod from the Stage IR
 ```
 
 - **What is yours** is small (the route files, the stage files, your pacenote changes, images): keep it, share it.
@@ -69,7 +72,7 @@ ACR Map Generator/              the work folder
           roads/ route/ reach/          OSM roads; the line as the build reads it; the line the data was fetched around
           side_candidates/ junctions/   side roads: those that may be kept, those kept
           canopy/ pointcloud/ imagery/  canopy height, LiDAR ground intensity (read from the project's _cache/lidar/), aerial imagery
-          landuse/ ground_classes/      the land use outlines (where the country's map is read: Estonia); the ground's classes
+          landuse/ ground_classes/      the land use outlines (where the country's map is read: France, Estonia); the ground's classes
           centreline/                   the centre line measured on the data: width, profile, the LiDAR suggestion
           scenery/                      the trees and buildings found in the point cloud ([scenery] on)
           surface/ package/             Build: the road surface as an area; the stage package (optional)
@@ -119,7 +122,7 @@ The four, in plain words: [glossary.md](glossary.md#what-acrmg-makes).
   elsewhere: one stage per folder of the file; the file itself is only read, the project keeps its own copy of each
   stage's route.
 - **Fetch** (Route) gets a stage's data around its line (terrain, OSM roads, canopy, point cloud, aerial imagery, in
-  Estonia the land cover) and measures the line on it: the LiDAR suggestion and the stretches to check are listed under Checks, and the map's
+  France and Estonia the land cover) and measures the line on it: the LiDAR suggestion and the stretches to check are listed under Checks, and the map's
   LiDAR views turn on. With Place trees and buildings ticked (Terrain) it finds them too, so they show on the map before
   a build. It is on for a stage with no data yet, whose line changed, or whose trees were turned on since; data is downloaded again only
   where the line moved more than 10 m from the line it was fetched around (those stretches show as red dashes).

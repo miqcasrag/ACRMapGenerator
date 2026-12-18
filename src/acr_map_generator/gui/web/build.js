@@ -142,7 +142,7 @@ function drawRoadside() {
   const kinds = r.surfaces.length ? r.surfaces : Object.keys(r.road_look || {});
   const lookOf = (k) => (r.road_look && r.road_look[k] ? (res.road_looks[r.road_look[k]] || {})[k] : null);
   const fallback = t("build.roadside.builderDefault");
-  const look = kinds.length ? kinds.map((k) => `${kinds.length > 1 ? `${k}: ` : ""}${lookOf(k) ? lookOf(k)[1].split(":")[0] : fallback}`).join(" · ") : fallback;
+  const look = kinds.length ? kinds.map((k) => `${kinds.length > 1 ? `${k}: ` : ""}${lookOf(k) ? lookName(r.road_look[k], lookOf(k)[1]).split(":")[0] : fallback}`).join(" · ") : fallback;
   const go = el("button", { textContent: t("steps.terrain"), title: t("build.roadside.terrain.title") });
   go.onclick = () => setStep(STEP.terrain);
   const props = el("button", { textContent: t("steps.props"), title: t("build.roadside.props.title") });
@@ -419,6 +419,7 @@ function note3d() {
   const behind = (o) => {
     const s = build.states[o.label];
     if (!s || !s.file || s.state === "none") return false; // not known yet, or no build: the view says so itself
+    if (state.stepNo === STEP.replay) return ir3dNeed(o.label); // its own changes are the cameras, shown as they are now
     if (unsaved.includes(o.stage_id)) return true;
     return state.stepNo === STEP.notes ? ir3dNeed(o.label) : buildNeed(o.label) !== "current";
   };
@@ -706,7 +707,26 @@ function ir3dNeed(label) {
   const s = build.states[label];
   if (!s || !s.file || s.state === "error" || !s.stage_ir || s.stage_ir === "missing") return true;
   const o = state.outlines.find((x) => x.label === label);
-  return !!(s.route_changed || (o && o.edited) || (s.todo || []).some((k) => k !== "stage_ir" && k !== "package"));
+  return !!(s.route_changed || (o && o.edited) || (s.todo || []).some((k) => !["stage_ir", "replay_cameras", "package"].includes(k)));
+}
+// a step that shows the Stage IR (`part`: pacenotes' 3D, cameras) needs it for the line as it is now: when there is none, or the
+// line changed, it is built on demand (asked first; in the background, then `then`). True: it is there. False: not now.
+async function ensureStageIr(o, part, then) {
+  await refreshStates();
+  if (!ir3dNeed(o.label)) return true;
+  if (build.job && build.job.running) {
+    setStatus(t(`${part}.ir.busy`));
+    return false;
+  }
+  const s = build.states[o.label] || {};
+  const fetches = (s.todo || []).filter((k) => FETCH_STEPS.includes(k));
+  const what = fetches.length ? t("pacenotes.ir.fetchFirst", { steps: fetches.join(", ") }) : t("pacenotes.ir.quick");
+  if (!confirm(t(`${part}.ir.confirm`, { stage: shown(o), what }))) return false;
+  await startBuild([o.label], ["replay_cameras"], false); // the Stage IR, and the cameras that stand in it
+  if (!(build.job && build.job.running)) return false; // not started (edits not saved, or an error)
+  build.whenDone = (j) => j.state === "done" && state.stage === o && then();
+  setStatus(t(`${part}.ir.building`, { stage: shown(o) }));
+  return false;
 }
 function needTitle(label) {
   const s = build.states[label] || {};
@@ -840,6 +860,7 @@ async function pollBuild() {
     build.whenDone = null;
     if (then) then(j);
     else if (!j.fetch && state.stepNo === STEP.notes && notes.drive) notes.show3d();
+    else if (!j.fetch && state.stepNo === STEP.replay && state.stage) replay.select(state.stage, true);
   }
 }
 

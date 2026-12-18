@@ -8,6 +8,7 @@ import requests
 
 from acr_map_generator.core import land_cover, registry
 from acr_map_generator.sources.landuse import estonia_etak as etak
+from acr_map_generator.sources.landuse import wfs
 
 
 def _box(x0, y0, x1, y1):
@@ -38,7 +39,7 @@ def _object(n, layer="e_303_haritav_maa_a", kind="Põld"):
 
 
 def test_etak_pages_and_names_each_object(monkeypatch):
-    monkeypatch.setattr(etak, "PAGE", 2)
+    monkeypatch.setattr(wfs, "PAGE", 2)
     fields = [_object(n) for n in range(5)]
     asked = []
 
@@ -127,4 +128,4 @@ def test_a_server_that_hangs_is_waited_for_once(monkeypatch):
 
     monkeypatch.setattr(requests, "get", get)
     assert not registry.get("landuse", "ee_etak").answers(*HERE)
-    assert len(asked) == etak.WORKERS  # at once; the other layers are left
+    assert len(asked) == wfs.WORKERS  # at once; the other layers are left

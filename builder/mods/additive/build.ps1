@@ -151,6 +151,8 @@ function Build-PortedStage($s, [string]$legacy, [string]$vanillaGame, [string]$a
         # fork extension: the spec's Marshals (gen-ir-spec.ps1 -Marshals): Hafren's marshals at the start and the stop zone, moved to this
         # road. Their levels are below the host level's path, so the relocation below takes them with it.
         if ($s.Marshals) { $sbArgs += @('--marshals-legacy', $legacy) }
+        # fork extension: the spec's ReplayCameras (gen-ir-spec.ps1 -ReplayCameras): the replay's TV cameras along this road (ReplayCameras.cs)
+        if ($s.ReplayCameras) { $sbArgs += @('--replay-cameras', '1') }
         # road look: the spec's VisualStyle (gen-ir-spec.ps1: gravel_fine for a mostly GravelFine stage), else by the menu
         # surface: [textured.<style>] in config/visuals.toml (e.g. Tarmac -> Alsace asphalt, gravel_fine -> Loutraki gravel)
         if ($s.VisualStyle) { $sbArgs += @('--visuals-style', ([string]$s.VisualStyle).ToLowerInvariant()) }
@@ -158,6 +160,9 @@ function Build-PortedStage($s, [string]$legacy, [string]$vanillaGame, [string]$a
         # fork extension: a mixed road, each surface kind's stretches in its own look (RoadLooks.cs); a Stage IR with a style
         # per stretch (surface_segments) is drawn by those, this only for the stretches without one
         if ($s.VisualStyles) { $sbArgs += @('--visuals-road-styles', [string]$s.VisualStyles) }
+        # fork extension: a dirt road's material is a copy of one of the game's gravel roads (RoadSoil.cs)
+        $looks = @($s.VisualStyle) + @([string]$s.VisualStyles -split '[,=]') + @($irJson.surface_segments | ForEach-Object { $_.style })
+        if (@(Get-SoilStyles $root | Where-Object { $_ -in $looks })) { Confirm-ReliefTemplate $stageLegacy $Retoc $paks 'soil_mic_template' }
         # fork extension: the edge posts (white posts along both road edges, a check of the road's width) only when the
         # spec asks for them (gen-ir-spec.ps1 -EdgePosts); they stand at the gate edges, not where the real road has posts
         if (-not $s.EdgePosts) { $sbArgs += @('--visuals-edge-posts', '0') }

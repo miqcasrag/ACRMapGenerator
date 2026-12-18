@@ -97,6 +97,43 @@ def test_the_stones_end_where_the_grass_begins():
     assert over.max() < pb.PATCH_END[1] + 0.02 and (over > -0.3).sum() > 100
 
 
+def test_every_dirt_road_has_stones_that_suit_it():
+    def built(style):
+        return _build(("GravelFine",) * 2, (style,) * 2, "Gravel")
+
+    def n(style):
+        return built(style)[0]["instances_total"]
+
+    fine, stony, light, wales = n("gravel_fine"), n("gravel_dirt_stony"), n("gravel_dirt"), n("gravel_hard")
+    assert 0.4 * fine < stony < 0.6 * fine and 0.1 * fine < light < 0.2 * fine  # Loutraki's pale patches
+    # the dark and the red one: fewer of Wales' single stones, grey on the dark soil, Alsace's warmer ones on the red
+    for style, material in (
+        ("gravel_dirt_dark", pb.STREWN["gravel_hard"].material),
+        ("gravel_dirt_red", pb._ALSACE.material),
+    ):
+        obj, q, d, _ = built(style)
+        assert (pb.DIRT_STONES - 0.1) * wales < obj["instances_total"] < (pb.DIRT_STONES + 0.1) * wales, style
+        assert {m for t in obj["templates"].values() for m in t["acr_render"]["materials"]} == {material}, style
+        c = np.abs(q[:, 1])
+        sides, tracks = (
+            ((c >= lo) & (c < hi)).sum() / (2 * (hi - lo) * LENGTH) for lo, hi in ((HALF - 0.25, HALF), (0.9, 1.3))
+        )
+        assert tracks < 0.5 < sides, style  # along the sides, few in the wheel tracks
+        assert d.max() <= pb.STREWN_END[1]
+
+
+def test_the_app_offers_the_stones_amount_on_every_gravel_look():
+    """terrain.js shows Loose stones on every gravel stretch: each of its looks has stones here."""
+    from pathlib import Path
+
+    from acr_map_generator.core.surfaces import ROAD_LOOKS
+
+    gravel = {look: by["Gravel"][0] for look, by in ROAD_LOOKS.items() if "Gravel" in by}
+    assert all(style in (*pb.LOOKS, *pb.STREWN) for style in gravel.values())
+    js = Path(pb.__file__).parents[1] / "gui" / "web" / "terrain.js"
+    assert "NO_STONES" not in js.read_text(encoding="utf-8")
+
+
 def test_on_the_gravel_and_a_few_over_the_change():
     _, q, _, _ = _build()
     assert q[:, 0].min() >= CHANGE - pb.SPILL

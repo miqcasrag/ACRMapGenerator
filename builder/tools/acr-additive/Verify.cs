@@ -120,6 +120,7 @@ internal static class Verify
             CheckLevel(mod, van, s, C, I);
             if (s.Menu is not null) CheckMenu(mod, van, mIndex, s, tr, vr, C, I);
             Weather.Check(s, tr, vr, Rows(van, DbTables[1]), Rows(van, DbTables[2]), C);   // fork extension: the region's weather (Weather.cs)
+            MenuInfo.Check(s, vr, Rows(van, DbTables[2]), C);   // fork extension: the stage's own start location (MenuInfo.cs)
             if (s.Location.Surface is { } surface)
             {
                 var src = Newtonsoft.Json.Linq.JObject.Parse(Rows(van, DbTables[2])[MenuLocations.Surfaces[surface].variant]);
@@ -133,6 +134,17 @@ internal static class Verify
                     C(MenuLocations.VariantSurfaceFields.All(f => Newtonsoft.Json.Linq.JToken.DeepEquals(j[f], asSplit && f == "SurfaceTypes" ? split : src[f])),
                       $"  {v.Row}: {surface} surfaces / tyres as {MenuLocations.Surfaces[surface].variant} ({j["TireCompounds"]?["Row"]})" +
                       (asSplit ? $", split {j["SurfaceTypes"]?.ToString(Formatting.None)}" : split is not null ? ", split left out by the registry (the template's)" : ""));
+                    // fork extension: the sectors' surfaces. One kind: all of it (MenuSurfaces.OneKindSectors). Mixed: kinds of
+                    // the split, or the template's when the registry left the split out
+                    // the template's: the registry leaves them when its round trip of the game's own rows fails (MenuSurfaces.SectorSelfCheck,
+                    // which prints a message); verify cannot tell that from the old bug, so the line says so
+                    var sk = MenuSurfaces.SectorRows(j);
+                    var tk = Rows(van, DbTables[2]).TryGetValue(v.Template, out var tj) ? MenuSurfaces.SectorRows(Newtonsoft.Json.Linq.JObject.Parse(tj)) : null;
+                    bool asTemplate = tk is not null && sk.SequenceEqual(tk);
+                    var kinds = split?.Select(x => (string?)x["Key"]?["Row"]).ToHashSet();
+                    bool own = kinds is null ? sk.All(k => k == surface) : asSplit && sk.All(k => kinds.Contains(k));
+                    C(sk.Count > 0 && (own || asTemplate), $"  {v.Row}: sectors {string.Join(", ", sk)}" +
+                      (!own && asTemplate ? " (the template's: left by the registry, see its message)" : ""));
                 }
             }
         }

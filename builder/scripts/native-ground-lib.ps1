@@ -48,6 +48,15 @@ function Confirm-ReliefTemplate([string]$StageLegacy, [string]$Retoc, [string]$P
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $StageLegacy "$rel.uexp"))) { throw "could not extract $rel into $StageLegacy" }
 }
 
+# The road looks of config/visuals.toml drawn in soils of the game (soil_texture_1 in their [textured.<style>]: RoadSoil.cs)
+function Get-SoilStyles([string]$Root) {
+    $style = $null
+    foreach ($line in Get-Content (Join-Path $Root 'config\visuals.toml')) {
+        if ($line -match '^\s*\[') { $style = if ($line -match '^\s*\[textured\.(\w+)\]') { $Matches[1] } }
+        elseif ($style -and $line -match '^\s*soil_texture_1\s*=') { $style }
+    }
+}
+
 # The config stage-build reads for a spec's NativeGround: config/native-ground.toml plus [stage] (its values over
 # [native_ground]); $null when the spec has none or it is not enabled.
 function New-NativeGroundConfig($Spec, [string]$Root, [string]$Work, [string]$IdLower) {

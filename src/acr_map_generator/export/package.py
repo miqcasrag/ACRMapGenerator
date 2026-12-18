@@ -61,13 +61,13 @@ def write_package(stage: Stage) -> Path:
 
     # Terrain tiles
     crossfall = np.array(cl_feat["properties"].get("crossfall", np.zeros(len(cl))))
-    # measured half width per vertex (centreline step); the stage's road_width is the fallback
+    # m from the line to each edge per vertex (centreline step); the stage's road_width is the fallback
     from ..process.centreline import stage_edges
 
-    half_width = stage_edges(stage, cl_feat)  # (left, right): as measured, or drawn by hand
+    left, right = stage_edges(stage, cl_feat)  # as measured, or drawn by hand
     s_cl = arc_length(cl)
     surface = stage.surface_at(s_cl, cl[:, :2], s_cl)  # per vertex: route.surface, then changes
-    tiles = build_tiles(dtm, frame, spline[:, :2], half_width, surface, z_corr, road_z=cl[:, 2], crossfall=crossfall)
+    tiles = build_tiles(dtm, frame, spline[:, :2], (left, right), surface, z_corr, road_z=cl[:, 2], crossfall=crossfall)
     tile_index = []
     for t in tiles:
         name = f"terrain/tile_{t.ix}_{t.iy}.glb"
@@ -90,7 +90,7 @@ def write_package(stage: Stage) -> Path:
             {
                 "points": spline.round(3).tolist(),
                 "s": s.round(3).tolist(),
-                "width_m": (2 * half_width).round(2).tolist(),
+                "width_m": (left + right).round(2).tolist(),
                 "markers": {"start": 0.0, "finish": round(length, 3), "splits": splits},
             }
         ),

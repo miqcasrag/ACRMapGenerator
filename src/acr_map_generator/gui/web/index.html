@@ -41,25 +41,27 @@
     <span class="link"></span>
     <button data-step="4" class="step" title="The co-driver's pacenotes, from the stage's line as fetched, edited on the map (Ctrl+4)" data-i18n-title="steps.pacenotes.title"><span class="n">4</span><span data-i18n="steps.pacenotes">Pacenotes</span></button>
     <span class="link"></span>
-    <button data-step="5" class="step" title="Menu images, descriptions and credits (Ctrl+5)" data-i18n-title="steps.menu.title"><span class="n">5</span><span data-i18n="steps.menu">Menu</span></button>
+    <button data-step="5" class="step" title="The replay's cameras beside the road: where each one stands and what it films, placed where they see the car (Ctrl+5)" data-i18n-title="steps.cameras.title"><span class="n">5</span><span data-i18n="steps.cameras">Cameras</span></button>
     <span class="link"></span>
-    <button data-step="6" class="step" title="The Stage IR of each stage, with its calls and menu: what the builder makes the mod from (Ctrl+6)" data-i18n-title="steps.build.title"><span class="n">6</span><span data-i18n="steps.build">Build</span></button>
+    <button data-step="6" class="step" title="Menu images, descriptions and credits (Ctrl+6)" data-i18n-title="steps.menu.title"><span class="n">6</span><span data-i18n="steps.menu">Menu</span></button>
     <span class="link"></span>
-    <button data-step="7" class="step" title="Build the ACR mod and install it (Ctrl+7)" data-i18n-title="steps.install.title"><span class="n">7</span><span data-i18n="steps.install">Install</span></button>
+    <button data-step="7" class="step" title="The Stage IR of each stage, with its calls and menu: what the builder makes the mod from (Ctrl+7)" data-i18n-title="steps.build.title"><span class="n">7</span><span data-i18n="steps.build">Build</span></button>
+    <span class="link"></span>
+    <button data-step="8" class="step" title="Build the ACR mod and install it (Ctrl+8)" data-i18n-title="steps.install.title"><span class="n">8</span><span data-i18n="steps.install">Install</span></button>
   </nav>
   <div class="toolbar step-tools" data-step="1 2 3"><!-- Route, Terrain and Props: the line (L) and the edges (W) are edited in all three -->
     <button id="fetch-stage" data-i18n-title="route.fetch.stage.title" title="Fetch the selected stage's data around its line (terrain, OSM roads, canopy, point cloud, aerial imagery) and measure the line on it (width, heights, the LiDAR suggestion and the stretches to check): when there is none yet, or the line changed (edits are saved first)" disabled>Fetch</button>
     <button id="fetch-all" data-i18n-title="route.fetch.all.title" title="Fetch the data of every stage that needs it, one after the other" disabled>Fetch all</button>
     <button id="fetch-cancel" title="Stop after the step that is running" hidden data-i18n-title="route.fetch.cancel.title" data-i18n="route.fetch.cancel">Cancel</button>
   </div>
-  <div class="toolbar step-tools" data-step="6" hidden>
+  <div class="toolbar step-tools" data-step="7" hidden>
     <button id="build-stage" class="primary" title="Build the selected stage from the project as saved (edits are saved first): LiDAR terrain, centre line, Stage IR" disabled>Build stage</button>
     <button id="build-all" title="Build every stage of the file, one after the other" disabled>Build all</button>
     <button id="build-cancel" title="Stop after the step that is running" data-i18n-title="build.cancel.title" data-i18n="build.cancel" hidden>Cancel</button>
     <span id="build-wait" class="muted small" data-i18n="build.wait" hidden>An install is running: build once it is done.</span>
     <label class="row tight" title="Run every step again, even those that are up to date" data-i18n-title="build.force.title"><input type="checkbox" id="build-force"> <span data-i18n="build.force">Rebuild all steps</span></label>
   </div>
-  <div class="toolbar step-tools" data-step="7" hidden>
+  <div class="toolbar step-tools" data-step="8" hidden>
     <button id="install-all" class="primary" title="Build and install every stage of the project that has a Stage IR and is not installed, or is out of date" data-i18n-title="install.all.title" disabled data-i18n="install.all">Install all</button>
     <button id="install-cancel" title="Stop after the step that is running (the copy into the game's mods folder, once started, finishes)" data-i18n-title="install.cancel.title" hidden data-i18n="install.cancel">Cancel</button>
     <span id="install-wait" class="muted small" data-i18n="install.wait" hidden>A build or a fetch is running: install once it is done.</span>
@@ -147,11 +149,11 @@
           <button id="terrain-surf-detect" data-i18n="terrain.surf.detect" data-i18n-title="terrain.surf.detect.title" title="Work out the stretches from OSM's surface tags along the route (paved / unpaved), as surface placemarks: a suggestion to check on the aerial imagery and change here">Detect</button>
           <button id="terrain-surf-add" data-i18n="terrain.surf.add" data-i18n-title="terrain.surf.add.title" title="Add a surface change: then click on the road where the new surface starts">Add a change</button>
         </div>
-        <p class="muted small hint" data-i18n="terrain.surf.hint" data-i18n-title="terrain.surf.hint.title" title="Drag a change along the road to move it, right-click it to remove it. Pick each stretch's surface (how it drives: grip, sound) and its look (which of the game's stages its road is drawn like) in the list. They are the route's surface placemarks (also in 1 · Route): Save keeps them, Build (6) writes them into the stage file.">Drag a change to move it, right-click to remove it.</p>
-        <div id="terrain-stones" class="row tight" hidden data-i18n-title="terrain.stones.title" title="How many loose stones lie on the gravel and along the asphalt, of what the game's own stages have (Off: none). To drive over, nothing to hit. Build (6) lays them">
+        <p class="muted small hint" data-i18n="terrain.surf.hint" data-i18n-title="terrain.surf.hint.title" title="Drag a change along the road to move it, right-click it to remove it. Pick each stretch's surface (how it drives: grip, sound) and its look (one of the game's stages' roads, or a dirt road; how it drives stays) in the list. They are the route's surface placemarks (also in 1 · Route): Save keeps them, Build (7) writes them into the stage file.">Drag a change to move it, right-click to remove it.</p>
+        <div id="terrain-stones" class="row tight" hidden data-i18n-title="terrain.stones.title" title="How many loose stones lie on the gravel and dirt roads and along the asphalt, of what the game's own stages have (Off: none). To drive over, nothing to hit. Build (7) lays them">
           <span class="adv-label" data-i18n="terrain.stones">Loose stones</span><input type="range" data-table="roadside" data-key="loose_stones_pct" data-unit=" %" data-zero="Off"><output></output>
         </div>
-        <p id="terrain-stones-none" class="muted small" hidden data-i18n="terrain.stones.none">No loose stones on this road: gravel has them, and asphalt with an Alsace look.</p>
+        <p id="terrain-stones-none" class="muted small" hidden data-i18n="terrain.stones.none">No loose stones on this road: gravel and dirt roads have them, and asphalt with an Alsace look.</p>
         <h4 class="terrain-sub" data-i18n="terrain.markings">Road markings</h4>
         <div id="terrain-paint" class="row tight" data-i18n-title="terrain.paint.title" title="White lines painted on the tarmac (TarmacSmooth) stretches: along both edges, and a centre line where the road is 5 m wide or more, dashed, solid through tight bends ([road_lines] in the stage file for the rest)">
           <label><input type="checkbox" data-kind="road_lines"> <span data-i18n="terrain.paint.lines">Painted lines</span></label>
@@ -191,7 +193,7 @@
           </div></div>
           <div class="adv-group" data-part="terrain">
             <div class="adv-head" data-i18n="terrain.adv.ditches">Ditches</div>
-            <div class="row tight" data-i18n-title="terrain.adv.ditchFinish.title" title="What the ditches are lined with in the game, unless one has its own (click a ditch): concrete, gravel, or dug in the earth (bare soil, driving as the ground beside it)">
+            <div class="row tight" data-i18n-title="terrain.adv.ditchFinish.title" title="What the ditches are lined with in the game, unless one has its own (click a ditch): concrete, gravel (beside a dirt road: in its soil), or dug in the earth (bare soil, driving as the ground beside it)">
               <span class="adv-label" data-i18n="terrain.lining">Lining</span><select data-table="roadside" data-key="ditch_finish"><option value="concrete" data-i18n="terrain.finish.concrete">Concrete</option><option value="gravel" data-i18n="terrain.finish.gravel">Gravel</option><option value="earth" data-i18n="terrain.finish.earth">Earth</option></select>
             </div>
             <div class="row tight" data-i18n-title="terrain.adv.ditchHard.title" title="A concrete-lined ditch drives hard and smooth; off: as the verge's gravel">
@@ -296,7 +298,7 @@
           <div class="row tight" id="scenery-show-row" hidden>
             <span id="scenery-stats" class="muted small"></span>
           </div>
-          <p class="muted small" data-i18n="terrain.scenery.save">Save (Ctrl+S) keeps the changes; Build (6) places them.</p>
+          <p class="muted small" data-i18n="terrain.scenery.save">Save (Ctrl+S) keeps the changes; Build (7) places them.</p>
         </div>
         </div>
       </div>
@@ -316,6 +318,20 @@
       </div>
       <label class="small" data-i18n-title="pacenotes.spell.title" title="The calls in words, as the co-driver says them. Off: the pacenote notation (→ into, + and, ⁺ ⁻ plus / minus, ! caution, ᴸᵍ long, &gt; tightens, &lt; opens, @ places, / over); the wiki's Pacenotes page explains it"><input type="checkbox" id="notes-spell"> <span data-i18n="pacenotes.spell">Spell out the calls (for newcomers)</span></label>
       <ol id="notes-list" class="list notes"></ol>
+    </section>
+    <section id="replay-box" hidden>
+      <h3 id="replay-title">Replay cameras</h3>
+      <div id="replay-meta"></div>
+      <div id="replay-card" hidden></div>
+      <div id="replay-off" hidden>
+        <h4 data-i18n="cameras.off.head">Turned off</h4>
+        <ul id="replay-off-list" class="list cams"></ul>
+      </div>
+      <button type="button" id="replay-auto" data-i18n="cameras.auto" data-i18n-title="cameras.auto.title" title="Every camera where the app places it: those set by hand and turned off are forgotten" hidden>Place all again</button>
+      <div id="replay-along" hidden>
+        <h4 data-i18n="cameras.list.head">Along the road</h4>
+        <ol id="replay-list" class="list cams"></ol>
+      </div>
     </section>
     <section id="build-box" hidden>
       <h3 id="build-title">Build</h3>
@@ -342,14 +358,14 @@
     <div id="map"></div>
     <div id="download-notice" hidden></div>
     <div id="step-pane" hidden>
-      <div class="step-card" data-step="5" hidden>
-        <h2 data-i18n="menu.heading">5 · Menu</h2>
+      <div class="step-card" data-step="6" hidden>
+        <h2 data-i18n="menu.heading">6 · Menu</h2>
         <p data-i18n="menu.intro">What the game's menus show: the location's logo and tile, each stage's artwork, descriptions and the credits.</p>
         <p class="muted" data-i18n="menu.later">Coming later.</p>
       </div>
-      <div class="step-card wide" data-step="7" hidden>
-        <h2 data-i18n="install.heading">7 · Install</h2>
-        <p data-i18n-html="install.intro">Builds each stage's ACR mod from its Stage IR (6 · Build) with the bundled builder, and installs it in the game's <code>~mods</code> folder as <code>zz_acrmg_*</code> files, next to the other stage mods. A stage takes a few minutes; the game must be closed. For offline play only.</p>
+      <div class="step-card wide" data-step="8" hidden>
+        <h2 data-i18n="install.heading">8 · Install</h2>
+        <p data-i18n-html="install.intro">Builds each stage's ACR mod from its Stage IR (7 · Build) with the bundled builder, and installs it in the game's <code>~mods</code> folder as <code>zz_acrmg_*</code> files, next to the other stage mods. A stage takes a few minutes; the game must be closed. For offline play only.</p>
         <div id="inst-progress" hidden><div class="bar"><span id="inst-bar"></span></div><span id="inst-progress-text" class="muted"></span></div>
         <div id="inst-error" class="error" hidden></div>
         <div id="inst-lost" class="inst-lost" hidden></div>
@@ -397,16 +413,20 @@
       <button data-tview="terrain" data-i18n="terrain.view.terrain" data-i18n-title="terrain.view.terrain.title" title="The LiDAR terrain along the route, shaded: cuts, banks and drops show, also under trees: where guardrails, ditches and walls belong">Terrain</button>
       <button data-tview="canopy" data-i18n="terrain.view.canopy" data-i18n-title="terrain.view.canopy.title" title="Vegetation along the route: the LiDAR canopy height (trees and shrubs above the ground), green by height: where the scenery's trees come from">Canopy</button>
       <button data-tview="cover" data-i18n="terrain.view.cover" data-i18n-title="terrain.view.cover.title" title="What the ground beside the road is, from the country's topographic map: fields (green or straw, by the aerial photo), meadows, forest, scrub, yards, wetland">Land cover</button>
-      <button data-tview="ir" data-i18n="terrain.view.ir" data-i18n-title="terrain.view.ir.title" title="The Stage IR the last build made, on the map: road edges, gates, timing. Build (6) again to see a change">Stage IR</button>
+      <button data-tview="ir" data-i18n="terrain.view.ir" data-i18n-title="terrain.view.ir.title" title="The Stage IR the last build made, on the map: road edges, gates, timing. Build (7) again to see a change">Stage IR</button>
       <button data-tview="surface" data-i18n="terrain.view.surface" data-i18n-title="terrain.view.surface.title" title="The road surface found from the point cloud: to check the surface stretches against">Surface</button>
       <button data-tview="pointcloud" data-i18n="terrain.view.pointcloud" data-i18n-title="terrain.view.pointcloud.title" title="The point cloud's ground intensity: asphalt dark, gravel and grass light: to check the surface stretches against">Point cloud</button>
-      <button data-tview="3d" data-i18n="terrain.view.3d" data-i18n-title="terrain.view.3d.title" title="The last build in 3D: the ground as built, ditches included (guardrails and walls are not drawn in 3D yet). Build (6) again to see a change">3D</button>
+      <button data-tview="3d" data-i18n="terrain.view.3d" data-i18n-title="terrain.view.3d.title" title="The last build in 3D: the ground as built, ditches included (guardrails and walls are not drawn in 3D yet). Build (7) again to see a change">3D</button>
     </div>
     <div id="view-note" hidden></div>
     <div id="notes-switch" hidden>
       <button data-nshow="map" class="on" data-i18n="pacenotes.mode.map" data-i18n-title="pacenotes.mode.map.title" title="The calls on the map: click to change them">Map</button>
       <button data-nshow="3d" data-i18n="pacenotes.mode.3d" data-i18n-title="pacenotes.mode.3d.title" title="The stage in 3D from above, with every call on the road: drag to turn, right-drag to move, wheel to zoom, double-click to centre. Space: play / pause, the view goes along with the car">3D</button>
       <button data-nshow="drive" data-i18n="pacenotes.mode.drive" data-i18n-title="pacenotes.mode.drive.title" title="Drive the stage in 3D with the calls ahead (visual pacenotes); C changes the call there (Recce). Space: play / pause, ← →: 50 m back / on">Drive</button>
+    </div>
+    <div id="replay-switch" hidden>
+      <button data-rshow="map" class="on" data-i18n="cameras.mode.map" data-i18n-title="cameras.mode.map.title" title="The cameras on the map: drag one to move it">Map</button>
+      <button data-rshow="tv" data-i18n="cameras.mode.tv" data-i18n-title="cameras.mode.tv.title" title="The last build in 3D through the lens of the camera in use, zoomed as the game does">From the camera</button>
     </div>
     <div id="np-cards" hidden></div>
     <div id="notes-mapplay" hidden>
@@ -449,6 +469,11 @@
       <div id="v3-recce-box" hidden></div>
     </div>
     <div id="notes-timeline" hidden data-i18n-title="pacenotes.timeline.title" title="The stage from start to finish: its height and its calls. Move over it to see the place, click to go there"></div>
+    <div id="replay-strip" hidden>
+      <button id="rp-play" class="icon" data-i18n-title="cameras.play.title" title="Play: the car goes along the road, from camera to camera (Space)"></button>
+      <span id="rp-km">0.00 km</span>
+      <div id="replay-road" data-i18n-title="cameras.strip.title" title="The stage from start to finish: each camera's road, and in red where the car is out of its sight. Click or drag to move the car"></div>
+    </div>
     <div id="profile" hidden title="Elevation along the stage: move over it to see the place on the map, click to go there" data-i18n-title="map.profile.title"></div>
     <div id="toml-panel" hidden>
       <div class="toml-head"><span id="toml-name"></span><button id="close-toml" data-i18n="common.close">Close</button></div>
@@ -520,11 +545,11 @@
     <div class="actions"><button type="button" id="st-default" data-i18n="settings.default">Default</button><button type="button" id="st-change" data-i18n="settings.change">Change…</button></div>
     <label>Assetto Corsa Rally</label>
     <p><code id="st-acr-dir"></code></p>
-    <p class="muted small" data-i18n-html="settings.game.help">The game's folder (the one with <b>acr</b> in it): 7 · Install puts the stages in its mods folder, and the co-driver's voice is read from it. Default: found in the Steam libraries.</p>
+    <p class="muted small" data-i18n-html="settings.game.help">The game's folder (the one with <b>acr</b> in it): 8 · Install puts the stages in its mods folder, and the co-driver's voice is read from it. Default: found in the Steam libraries.</p>
     <div class="actions"><button type="button" id="st-acr-default" title="Find it in the Steam libraries again" data-i18n-title="settings.game.default.title" data-i18n="settings.default">Default</button><button type="button" id="st-acr-change" data-i18n="settings.change">Change…</button></div>
     <label data-i18n="settings.builderFolder">Builder work folder</label>
     <p><code id="st-builder-work"></code></p>
-    <p class="muted small" data-i18n-html="settings.builderFolder.help">Where the builder keeps its tools, the game's mappings and the stages it builds (several GB). 7 · Install needs one: choose it <b>on the game's drive</b> (the builder hard-links the game's files), outside the app's folder. Changing it leaves the old one as it is.</p>
+    <p class="muted small" data-i18n-html="settings.builderFolder.help">Where the builder keeps its tools, the game's mappings and the stages it builds (several GB). 8 · Install needs one: choose it <b>on the game's drive</b> (the builder hard-links the game's files), outside the app's folder. Changing it leaves the old one as it is.</p>
     <p id="st-builder-warning" class="warning small" hidden></p>
     <p id="st-install-error" class="error small" hidden></p>
     <div class="actions"><button type="button" id="st-builder-change" data-i18n="settings.change">Change…</button></div>
@@ -602,6 +627,7 @@
 <script src="install.js"></script>
 <script src="weather.js"></script>
 <script src="notes.js"></script>
+<script src="replay.js"></script>
 <script src="terrain.js"></script>
 <script src="native_ground.js"></script>
 <script src="rally.js"></script>

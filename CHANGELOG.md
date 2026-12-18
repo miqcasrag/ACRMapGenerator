@@ -16,6 +16,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   System.Drawing is Windows-only. The window's cached page files (Qt WebEngine keeps them apart) are
   cleared at start too, so an update shows its own scripts. Not yet tried against the game on Linux end to end. On
   Windows nothing changes.
+- **The stage's own start in the game's menu** (6 · Menu, #412): its latitude and longitude where the timing starts,
+  instead of a place in Wales on every stage. Install again to see it.
+
+### Fixed
+
+- **The menu's sectors of a tarmac or snow stage** showed gravel: each sector has the stage's surface now (6 · Menu, #411).
+  Install again to see it.
+
+## [0.10.0] - 2026-12-18
+
+### Added
+
+- **5 · Cameras**, a new step: the replay's cameras on the map, each with the road it films and, in red, where the car is out
+  of its sight. Drag one to move it, put it on the other side or at another height, or turn it off: the others are placed
+  again round it at once. Play takes the car along the stage, on the map or seen from the camera in use, zoomed as the game does.
+  What is set by hand is kept on Save (`[replay]` in the stage file); then Update in Build and in Install. Menu, Build and
+  Install are now 6, 7 and 8 (Ctrl+6 to Ctrl+8).
 - **Crests and jumps in the automatic calls** (4 · Pacenotes): found from the road's heights and the speed a car has
   there, "right 4, over crest" in a corner and "crest", "jump, maybe" or "jump" on a straight. They can be changed,
   moved and removed as any call; words chosen by hand stay, and nothing is added near a crest called by hand. Calls
@@ -27,26 +44,36 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Versions of a stage's pacenotes** (4 · Pacenotes): a list above the calls. Generate new makes one with every call as
   the app finds it on the road, Copy this one starts from the calls in use; a click changes between them, on the map, in
   3D and while driving. Each is changed on its own and has its own name; all are saved, and Build uses the one in use.
+  An older app (0.9) that saves the pacenotes keeps only the one in use: the others are lost.
 - **Pacenotes' 3D view plays the stage** (4 · Pacenotes, 3D): the bar of Drive is there too, a car runs along the road
   with the calls shown and read, and the view goes along with it, turned and zoomed with the mouse as you like. Going
   between Map, 3D and Drive, it plays on from where it is. The 3D view of the other steps stays without it.
-
+- **Dirt roads: four new looks for a gravel road** (1 · Route, 2 · Terrain): light packed dirt, dirt mixed with small
+  stones, a dark brown forest road and red-brown clay, for the whole stage or a stretch of it. The game has no dirt road of
+  its own; these are drawn with its soil textures. Each has loose stones that suit it, fewer than gravel (Loose stones
+  sets how many): Greece's pale patches on light and stony dirt, Wales' grey single stones on dark dirt, the same in a
+  warmer colour on red dirt. A gravel ditch beside one is drawn in its soil, not in grey gravel. A look changes only how
+  the road is seen: it drives as the gravel it is set on. Choose it in the look menu beside the surface, under Dirt (in a
+  route file: `GravelFine dirt`, `dirt_stony`, `dirt_dark` or `dirt_red`), then Build and Update the stage.
+- **The surface lists say what each surface drives like** (1 · Route, 2 · Terrain, side roads): "GravelHard · firm gravel, as
+  in Wales", "GravelFine · loose gravel, a little less grip, as in Greece". The surface is the physics; the look beside it
+  only changes what is seen, and the two columns now say so: Physics and Look only.
 - **Loose stones on gravel roads and along asphalt**, as many and of the sizes the game's own stages have. On gravel in
   Greece's two looks (`greece`, `elatia`): patches of small stones, many along the road's sides and few in the middle. On
   gravel in Wales' look (`wales`): single stones along the sides and in a ridge between the wheel tracks. Along
   asphalt in Alsace's two looks (`alsace`, `alsace_dark`): single stones where the asphalt ends, for long stretches on
   both sides. To drive over, nothing to hit. A stage with such a road gets them at its next Build.
   Loose stones (2 · Terrain, under Road surfaces) sets how many: 100 % as the game, up to twice that, or none.
-
-- **Fields, meadows and forest in the game's ground, in Estonia** (2 · Terrain, Ground look, #360): with the game's own
+- **Fields, meadows and forest in the game's ground, in France and Estonia** (2 · Terrain, Ground look, #360): with the game's own
   textures, each field, meadow, forest floor, yard and bog has a texture of its own, where one grass covered all. A tick
   box turns it on and off, "Fields, meadows and forest as on the map". It is on for a stage whose ground is set to the
   game's textures for the first time; in a stage set up before, tick it. Build once, then install again. In a country
   without such a map the box is struck through, with the reason in its tooltip. Every stage asks for Build once after the
   update; without a map it comes out as before.
-- **Land cover on the map, in Estonia** (1 · Route and 2 · Terrain, #360): what the ground beside the road is, in colours
-  with a legend: fields, meadows, forest, scrub, yards and wetland, from the country's topographic map (ETAK). A field
-  is green or ripe by its colour on the aerial photo. Stages in Estonia ask for Fetch once. Where the map's server does
+- **Land cover on the map, in France and Estonia** (1 · Route and 2 · Terrain, #360): what the ground beside the road is, in colours
+  with a legend: fields, meadows, forest, scrub, yards and wetland, from the country's own maps: ETAK in Estonia,
+  IGN's BD TOPO with the farmers' declared parcels in France (Corsica included). A field is green or ripe by its colour on
+  the aerial photo, a vineyard grassy or bare between its rows. Stages in both countries ask for Fetch once. Where the map's server does
   not answer, Fetch goes on without it, and offers it again once the server is back.
 
 ### Changed
@@ -92,16 +119,48 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- **Update after an update of the app** (7 · Install): the step did not see that the builder had changed, and a stage had to
+- **The LiDAR pictures under the route are drawn once** (2 · Terrain): each time a view was turned on there, each of its
+  pictures went on the map twice, one over the other, so a see-through view looked stronger than it is.
+- **Light seams on the service park's pad** (8 · Install): where two of the ground's textures meet on the levelled pad
+  and the slope round it, the light broke along the line between them. Update the stage in Install to get it.
+- **The false holes in the terrain data are filled** (2 · Terrain). Catalonia's LiDAR terrain (ICGC) has points far under the ground:
+  single cells over 700 m down and, on Perafort SS8, a shaft 10 m wide and 130 m deep 24 m from the road, where the
+  aerial photo shows whole ground. They were built as they were, in what is seen and in what the car hits. A hole closed
+  all round and far deeper than it is wide is now filled from the ground round it; cliffs, gorges, hollows and ditches
+  are left as they are. The next build of a stage already fetched does it with no download (SS8: 7 s, once) and
+  makes the steps that use the terrain again; a stage with such holes has to be installed again.
+- **Where the camera changes are** (5 · Cameras): the panel says whether the changes made there are not saved yet,
+  saved but not in the last build, or in it, and so what is left to do to see them in the game (Save, Build, Install).
+  Until now only the status line said it, once, and a change could look as if it were in the game when the stage had not
+  been built since. Build the cameras, under the cameras, places them in the Stage IR now, as Build does.
+- **The replay's cameras** (#2): the cameras beside the road show the car along the whole stage, one about every 150 m,
+  following it and zooming with it. They stood where the game's Hafren South has its road, hundreds of metres away and under the
+  ground. Build places them where trees, houses, walls and banks leave the car in sight (a step of its own, `replay_cameras`,
+  some seconds; its log says on how much of the road). Update a stage in Build, then in Install, to get them; one only updated
+  in Install gets cameras placed by the ground alone. A camera stands 2 m from the road's edge as the builder measures it,
+  which on a widening is further than the edge's points: one 1.8 m from it there stopped the install ("1.8 to 5.0 m from the
+  road's edge"), and the game kept the stage as it was, with Hafren's cameras.
+- **A failed install says why** (8 · Install). When the builder stopped a stage, the app said only "build failed (exit
+  code 1)", and the builder's report, written before its checks, looked like a good build. Now the message and a line
+  under the stage's row give the builder's own words, e.g. "SS1: install failed — replay cameras: 1.8 to 5.0 m from the
+  road's edge (needs 1.9 to 60 m: camera 5 at 1.8 m, from 620 m)", and say that the game still has the stage as
+  installed before (or that nothing went into the game). The log keeps all of the builder's output.
+- **Update after an update of the app** (8 · Install): the step did not see that the builder had changed, and a stage had to
   be removed and installed again to get what is new in it. Such a stage is now out of date, "the builder was updated",
   with Update on its row. The first time, that is every stage installed before this version; those left as they are still run.
-- **The game closed** (7 · Install): the page sees the game open or close by itself, within seconds, and the buttons with it.
+- **The game closed** (8 · Install): the page sees the game open or close by itself, within seconds, and the buttons with it.
   Until now the step had to be left and opened again.
-- **Update and Install while a build runs** (7 · Install) looked ready, but only gave an error: they wait, as do Build and Fetch during an
+- **Update and Install while a build runs** (8 · Install) looked ready, but only gave an error: they wait, as do Build and Fetch during an
   install. After the build the list of stages is read again.
 - **Crowd barriers and fences hung in the air** where the ground beside the road is shaped, up to 14 cm at the start:
   they stood on the land as it was before. They now stand on the ground as it is built, crowd barriers with both feet on
   it. Build the stage again.
+- **Notches in the road's edge** at some places along a stage, up to 0.7 m deep: wherever the road crossed into the next
+  1024 m square of the ground, its edge, the gravel strip and ditch beside it and the painted lines had a step, and the
+  ground at the edge a small bump. They now run on as elsewhere. Build the stage again.
+- **Jagged edges of side roads, junctions and widenings**: they went in steps of half a metre to a metre. Now they are
+  smooth lines, round where a side road meets the stage's road. And where the road goes on before the start of the line or past its
+  end, there is no piece of verge or ditch across it any more. A stage gets them at its next Build.
 - **Gravel far wider than the road**: where fields are as bright as the road to the LiDAR (all of a stage in Estonia,
   parts of others on gravel), the ground up to 7 m either side of the road's middle was taken for road, with a jagged edge. There the
   road now has its measured width. A stage gets it at its next Build.
@@ -115,6 +174,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   closing it could leave their right side empty. They are drawn again at their new width.
 - **Route's lists line up**: the distances and surface tags of Surfaces and Timing have the size of those of Checks, in one
   column with them, and in Checks the distance stands closer to its marker.
+- **The stage package export** (`[export.package]`) stopped with "'tuple' object has no attribute 'round'" since the
+  road's two edges can be drawn by hand. It is written again, with the road's whole width at each point.
 
 ## [0.9.2] - 2026-12-16
 

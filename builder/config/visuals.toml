@@ -246,6 +246,21 @@ ground_concrete_texture = "/Game/Environments/MonteCarloShared/TileableMaterials
 ground_concrete_tile_m = 2
 ground_gravel_texture = "/Game/Environments/WalesShared/TerrainTextures/T_GravelOnSoil_00_BC"   # 2048 DXT1 sRGB, not VT
 ground_gravel_tile_m = 2
+# a gravel ditch beside a dirt road (ACRMapGenerator's DitchDirt*, physics PM_SurfaceGravelHard as DitchGravel): Wales' grey
+# gravel stands out beside the soil, so it is drawn in the soil of the road's loose middle and sides (its look's
+# soil_texture_2 below), one repeat in 2 m as there; the lining has no tint, so it is darker than the road, as a ditch is
+ground_look_DitchDirt = "dirt"
+ground_look_DitchDirtStony = "dirt_stony"
+ground_look_DitchDirtDark = "dirt_dark"
+ground_look_DitchDirtRed = "dirt_red"
+ground_dirt_texture = "/Game/Environments/GreeceShared/TerrainTextures/T_TrampledSoil_BC"
+ground_dirt_tile_m = 2
+ground_dirt_stony_texture = "/Game/Environments/GreeceShared/GravelTextures/T_SoilAndGravel_01_BC"
+ground_dirt_stony_tile_m = 2
+ground_dirt_dark_texture = "/Game/Environments/AlsaceShared/TerrainTextures/T_ForestPathXdmpferga_B"
+ground_dirt_dark_tile_m = 2
+ground_dirt_red_texture = "/Game/Environments/AlsaceShared/TerrainTextures/T_DryMudGroundVbigfc2lw_C"
+ground_dirt_red_tile_m = 2
 # an unlined ditch dug in the soil (DitchEarth, physics PM_SurfaceGrass): Greece's trampled soil, the native ground's dirt
 ground_earth_texture = "/Game/Environments/GreeceShared/TerrainTextures/T_TrampledSoil_BC"   # 2048 DXT1 sRGB, not VT
 ground_earth_tile_m = 3
@@ -369,6 +384,66 @@ ditch_end_share = 0.4
 ditch_end_ragged_m = 0.2
 road_color = [0, 0, 0, 0]
 
+[textured.ditch_dirt]
+# a gravel ditch beside a dirt road, in its soil (ground_dirt_texture): its outer edge worn into the bank as ditch_gravel's
+road_edge_ground = "/Game/Environments/GreeceShared/TerrainTextures/T_TrampledSoil_BC"
+road_edge_ground_tile_m = 2
+road_edge_ground_tint = [0.75, 0.75, 0.75]
+road_edge_inset_m = 0.3
+road_edge_width_m = 0.9
+road_edge_rim_m = 0
+road_edge_wander_m = 0.15
+road_edge_ragged_m = 0.15
+ditch_end_m = 5.5
+ditch_end_share = 0.4
+ditch_end_ragged_m = 0.2
+road_color = [0, 0, 0, 0]
+
+[textured.ditch_dirt_stony]
+# a gravel ditch beside a dirt road, in its soil (ground_dirt_stony_texture): its outer edge worn into the bank as ditch_gravel's
+road_edge_ground = "/Game/Environments/GreeceShared/GravelTextures/T_SoilAndGravel_01_BC"
+road_edge_ground_tile_m = 2
+road_edge_ground_tint = [0.75, 0.75, 0.75]
+road_edge_inset_m = 0.3
+road_edge_width_m = 0.9
+road_edge_rim_m = 0
+road_edge_wander_m = 0.15
+road_edge_ragged_m = 0.15
+ditch_end_m = 5.5
+ditch_end_share = 0.4
+ditch_end_ragged_m = 0.2
+road_color = [0, 0, 0, 0]
+
+[textured.ditch_dirt_dark]
+# a gravel ditch beside a dirt road, in its soil (ground_dirt_dark_texture): its outer edge worn into the bank as ditch_gravel's
+road_edge_ground = "/Game/Environments/AlsaceShared/TerrainTextures/T_ForestPathXdmpferga_B"
+road_edge_ground_tile_m = 2
+road_edge_ground_tint = [0.75, 0.75, 0.75]
+road_edge_inset_m = 0.3
+road_edge_width_m = 0.9
+road_edge_rim_m = 0
+road_edge_wander_m = 0.15
+road_edge_ragged_m = 0.15
+ditch_end_m = 5.5
+ditch_end_share = 0.4
+ditch_end_ragged_m = 0.2
+road_color = [0, 0, 0, 0]
+
+[textured.ditch_dirt_red]
+# a gravel ditch beside a dirt road, in its soil (ground_dirt_red_texture): its outer edge worn into the bank as ditch_gravel's
+road_edge_ground = "/Game/Environments/AlsaceShared/TerrainTextures/T_DryMudGroundVbigfc2lw_C"
+road_edge_ground_tile_m = 2
+road_edge_ground_tint = [0.75, 0.75, 0.75]
+road_edge_inset_m = 0.3
+road_edge_width_m = 0.9
+road_edge_rim_m = 0
+road_edge_wander_m = 0.15
+road_edge_ragged_m = 0.15
+ditch_end_m = 5.5
+ditch_end_share = 0.4
+ditch_end_ragged_m = 0.2
+road_color = [0, 0, 0, 0]
+
 [textured.gravel]
 # fork extension, IR stages: a gravel stage on the automatic look (--visuals-style gravel), Hafren's road as [textured] has it
 road_edge_blend = true
@@ -421,6 +496,144 @@ road_uv0_along_m = 4.04
 road_uv1_along_m = 8.09
 road_color = [0, 128, 0, 10]
 
+# fork extension, IR stages: dirt roads, which the game has no road of: Elatia's gravel road with the game's soils in its layers
+# (RoadSoil.cs: stage-build writes a copy of soil_mic_template and draws the look with it, its worn edge too; `road` stays
+# where a texture is missing). soil_texture_1: the wheel tracks, _2: the loose middle and sides, _3: the outermost edge; each with
+# its _L and _N beside it, ordinary textures, three different ones. Any other soil_<name> is that parameter of the material,
+# its first components: AlbedoControls gain, saturation, power; Color a tint; Tile how many repeats in 2 m; the
+# RoadHeightBlend_* how far the tracks reach. Too light or dark in the game: the gains.
+[textured.gravel_dirt]
+# light, packed soil: pale wheel tracks, darker loose soil between and beside them, a few stones at the edge
+road = "/Game/Environments/GreeceS3Elatia/GravelMaterial/MI_ElatiaGravel1"
+wheel_particles = "/Game/Data/Vehicles/Common/DA_WheelSurfaceParticlesConfig_Greece"
+skid_material = "/Game/Effects/Vehicles/Skid/MI_Skid_Greece"
+skid_gravel_row = 4
+road_edge_blend = true
+road_edge_blend_gain = 1.5
+road_edge_blend_line = 0.8
+road_uv1_share = 0.5
+road_ideal_line_per_m = 0.6
+road_uv0_across_m = 5.3
+road_uv0_along_m = 4.04
+road_uv1_along_m = 8.09
+road_color = [0, 128, 0, 10]
+soil_texture_1 = "/Game/Environments/GreeceShared/GravelTextures/T_DirtGround_01_BC"
+soil_Layer1Tile = [1.5, 1.5]
+soil_Layer1AlbedoControls = [1.56, 0.9, 1.15]
+soil_Layer1Color = [0.97, 0.99, 1]
+soil_texture_2 = "/Game/Environments/GreeceShared/TerrainTextures/T_TrampledSoil_BC"
+soil_Layer2Tile = [0.9, 0.9]
+soil_Layer2AlbedoControls = [2.97, 0.6, 1.2]
+soil_Layer2Color = [0.97, 1, 0.89]
+soil_texture_3 = "/Game/Environments/GreeceShared/GravelTextures/T_SoilAndGravel_01_BC"
+soil_Layer3Tile = [0.8, 0.8]
+soil_Layer3AlbedoControls = [1.45, 0.6, 1.2]
+soil_Layer3Color = [1, 0.97, 0.91]
+soil_RoadHeightBlend_CenterMultiply = 1.2
+soil_RoadHeightBlend_CenterPower = 0.9
+soil_RoadHeightBlend_Layer1HeightValue = 0.1
+soil_RoadHeightBlend_Layer2HeightValue = 0.7
+soil_RoadHeightBlend_Layer3HeightValue = 1.4
+
+[textured.gravel_dirt_stony]
+# soil mixed with small stones, clear of them in the wheel tracks
+road = "/Game/Environments/GreeceS3Elatia/GravelMaterial/MI_ElatiaGravel1"
+wheel_particles = "/Game/Data/Vehicles/Common/DA_WheelSurfaceParticlesConfig_Greece"
+skid_material = "/Game/Effects/Vehicles/Skid/MI_Skid_Greece"
+skid_gravel_row = 4
+road_edge_blend = true
+road_edge_blend_gain = 1.5
+road_edge_blend_line = 0.8
+road_uv1_share = 0.5
+road_ideal_line_per_m = 0.6
+road_uv0_across_m = 5.3
+road_uv0_along_m = 4.04
+road_uv1_along_m = 8.09
+road_color = [0, 128, 0, 10]
+soil_texture_1 = "/Game/Environments/GreeceShared/GravelTextures/T_DirtGround_01_BC"
+soil_Layer1Tile = [1.5, 1.5]
+soil_Layer1AlbedoControls = [1.32, 0.9, 1.15]
+soil_Layer1Color = [1, 0.99, 0.9]
+soil_texture_2 = "/Game/Environments/GreeceShared/GravelTextures/T_SoilAndGravel_01_BC"
+soil_Layer2Tile = [0.8, 0.8]
+soil_Layer2AlbedoControls = [1.29, 0.9, 1.2]
+soil_Layer2Color = [0.9, 0.95, 1]
+soil_texture_3 = "/Game/Environments/GreeceShared/GravelTextures/T_SoilAndGravel_00_BC"
+soil_Layer3Tile = [0.6, 0.6]
+soil_Layer3AlbedoControls = [1.28, 0.9, 1.2]
+soil_Layer3Color = [0.91, 0.95, 1]
+soil_RoadHeightBlend_CenterMultiply = 1.2
+soil_RoadHeightBlend_CenterPower = 0.9
+soil_RoadHeightBlend_Layer1HeightValue = 0.1
+soil_RoadHeightBlend_Layer2HeightValue = 0.4
+soil_RoadHeightBlend_Layer3HeightValue = 1.2
+
+[textured.gravel_dirt_dark]
+# a brown forest road. The level's own dust and tyre marks, Wales' dark mud
+road = "/Game/Environments/GreeceS3Elatia/GravelMaterial/MI_ElatiaGravel1"
+road_edge_blend = true
+road_edge_blend_gain = 1.5
+road_edge_blend_line = 0.8
+road_uv1_share = 0.5
+road_ideal_line_per_m = 0.6
+road_uv0_across_m = 5.3
+road_uv0_along_m = 4.04
+road_uv1_along_m = 8.09
+road_color = [0, 128, 0, 10]
+soil_texture_1 = "/Game/Environments/GreeceShared/TerrainTextures/T_TrampledSoil_BC"
+soil_Layer1Tile = [1.2, 1.2]
+soil_Layer1AlbedoControls = [1.76, 1, 1.15]
+soil_Layer1Color = [0.88, 0.93, 1]
+soil_texture_2 = "/Game/Environments/AlsaceShared/TerrainTextures/T_ForestPathXdmpferga_B"
+soil_Layer2Tile = [1, 1]
+soil_Layer2AlbedoControls = [1.44, 0.9, 1.1]
+soil_Layer2Color = [1, 0.97, 0.97]
+soil_texture_3 = "/Game/Environments/GreeceShared/GravelTextures/T_SoilAndGravel_01_BC"
+soil_Layer3Tile = [0.8, 0.8]
+soil_Layer3AlbedoControls = [0.85, 0.6, 1.3]
+soil_Layer3Color = [1, 0.92, 0.88]
+soil_Layer2HeightContrast = 12   # the height in its _L is nearly flat
+soil_RoadHeightBlend_CenterMultiply = 1.2
+soil_RoadHeightBlend_CenterPower = 0.9
+soil_RoadHeightBlend_Layer1HeightValue = 0.1
+soil_RoadHeightBlend_Layer2HeightValue = 0.7
+soil_RoadHeightBlend_Layer3HeightValue = 1.4
+
+[textured.gravel_dirt_red]
+# red-brown clay (the dust is the pale one of Greece: the game has no red)
+# the game's one red soil is blotchy: in the wheel tracks its repeat shows as ribs across the road, so it is the loose soil
+# between and beside them, and the tracks are the forest road's even soil in its red
+road = "/Game/Environments/GreeceS3Elatia/GravelMaterial/MI_ElatiaGravel1"
+wheel_particles = "/Game/Data/Vehicles/Common/DA_WheelSurfaceParticlesConfig_Greece"
+skid_material = "/Game/Effects/Vehicles/Skid/MI_Skid_Greece"
+skid_gravel_row = 4
+road_edge_blend = true
+road_edge_blend_gain = 1.5
+road_edge_blend_line = 0.8
+road_uv1_share = 0.5
+road_ideal_line_per_m = 0.6
+road_uv0_across_m = 5.3
+road_uv0_along_m = 4.04
+road_uv1_along_m = 8.09
+road_color = [0, 128, 0, 10]
+soil_texture_1 = "/Game/Environments/GreeceShared/TerrainTextures/T_TrampledSoil_BC"
+soil_Layer1Tile = [1.2, 1.2]
+soil_Layer1AlbedoControls = [1.83, 1, 1.1]
+soil_Layer1Color = [1, 0.83, 0.85]
+soil_texture_2 = "/Game/Environments/AlsaceShared/TerrainTextures/T_DryMudGroundVbigfc2lw_C"
+soil_Layer2Tile = [1, 1]
+soil_Layer2AlbedoControls = [1.79, 0.9, 1.2]
+soil_Layer2Color = [0.98, 0.93, 1]
+soil_texture_3 = "/Game/Environments/GreeceShared/GravelTextures/T_SoilAndGravel_01_BC"
+soil_Layer3Tile = [0.8, 0.8]
+soil_Layer3AlbedoControls = [0.92, 0.7, 1.2]
+soil_Layer3Color = [1, 0.8, 0.83]
+soil_RoadHeightBlend_CenterMultiply = 1.2
+soil_RoadHeightBlend_CenterPower = 0.9
+soil_RoadHeightBlend_Layer1HeightValue = 0.1
+soil_RoadHeightBlend_Layer2HeightValue = 0.7
+soil_RoadHeightBlend_Layer3HeightValue = 1.4
+
 [textured.snow_vargasen]
 # Vargasen's packed snow and ice (MI_SwedenS1_SnowTrack); its road meshes (SM_SweedenS1VargasenTrack*_Road_0): UV0
 # 2.0 m across x 7.43 m along, UV1 14.9 m; vertex colour G and B 0, R 0-200 along the road (the layer mix), A low:
@@ -452,6 +665,9 @@ relief_mic_template = "/Game/Environments/AlsaceS2Munster/TileableMaterials/MI_D
 relief_mic_base_texture = "T_DampMoldyConcreteUgfldhalw_B"
 relief_mic_orm_texture = "T_DampMoldyConcreteUgfldhalw_L"
 relief_mic_normal_texture = "T_DampMoldyConcreteUgfldhalw_N"
+# fork extension (RoadSoil.cs): the gravel road the dirt roads are copies of, and what it has in its three layers
+soil_mic_template = "/Game/Environments/GreeceS3Elatia/GravelMaterial/MI_ElatiaGravel1"
+soil_mic_textures = ["/Game/Environments/GreeceShared/GravelTextures/T_DirtGround_01_BC", "/Game/Environments/GreeceShared/TerrainTextures/T_PebblesSoilGrit_BC", "/Game/Environments/GreeceShared/GravelTextures/T_SoilAndGravel_01_BC"]
 # fork extension (RoadEdges.cs): the game's edge material copied with two textures changed (Dr2Materials.EdgeMic). The trim
 # texture is the one worn into; the spare is a terrain layer the material carries but has switched off (EnableMaterial1)
 edge_mic_template = "/Game/Environments/AlsaceS4Saverne/AsphaltMaterial/MI_SaverneAsphalt2SideFirstChildInner"

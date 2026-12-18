@@ -124,6 +124,10 @@ def test_parts_of_one_line_are_joined_and_flipped(tmp_path):
         ("start TarmacSmooth Alsace_Dark", ("start", "TarmacSmooth", "alsace_dark")),
         ("TarmacSmooth greece", (None, "TarmacSmooth", "greece")),  # Elatia's asphalt: greece is both kinds'
         ("TarmacSmooth wales", None),  # no Welsh asphalt
+        ("GravelHard dirt", (None, "GravelHard", "dirt")),  # a dirt road, on either gravel
+        ("start GravelFine Dirt_Red", ("start", "GravelFine", "dirt_red")),
+        ("TarmacSmooth dirt", None),
+        ("dirt", None),
         ("wales", None),  # a look needs its surface
         ("Concrete alsace", None),  # not a road surface: no look
         ("GravelHard wales elatia", None),
@@ -179,6 +183,8 @@ def test_placemarks_belong_to_their_stage(tmp_path):
     assert t.unknown == ["tarmac", "Loose start"]
     assert surface_hint("tarmac") == "TarmacSmooth" and surface_hint("Loose start") == "GravelFine"
     assert "GravelHard" in surface_hint("gravel") and surface_hint("church") is None
+    for name in ("SS1 Dirt", "dirt_red", "dirt_dark road", "GravelFine dirt-red"):
+        assert "GravelHard dirt" in surface_hint(name)
     # one stage in the file: names without the code count too
     fc["features"] = [fc["features"][0], _pt("Finish", 9.0, 42.009)]
     t = pick_trace(read_trace(_write(tmp_path, "o.geojson", json.dumps(fc))))

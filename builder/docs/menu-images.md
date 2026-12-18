@@ -25,7 +25,7 @@ Every image field of a track / variant / location row is a `DBReference {Table, 
 
 All are UI textures: TEXTUREGROUP_UI, sRGB, NeverStream, inline mips (one, except the T_Rally* logos, which have a full chain).
 Numbers on the info panel come from the variant row: `Length` (km), `Elevation` (Vector2D min / max m), `ElevationAtStart`,
-`Sectors[] {Length km, SurfaceType, DegradationLevel}`, `DifficultyLevel`, `SurfaceTypes`, `StartLocation` (lat / long x 360000; left as the template's).
+`Sectors[] {Length km, SurfaceType, DegradationLevel}`, `DifficultyLevel`, `SurfaceTypes`, `StartLocation` (`GeoCoordinates`, int64 lat / long in degrees x 360000; fork extension: an IR stage's own start, spec `Variants[].Start`, `MenuInfo.cs`; DR2-ported stages, `gen-stage-specs.ps1`, have no `Start` and keep Hafren South's 52°27'N 3°41'W).
 
 ## What the build does (`menu_images = true`, set for every stage in `config/stages.toml`)
 
@@ -54,6 +54,9 @@ Spec block `"Menu": { "Images": true, "Art": "<DR2 loading tpk>", "ElevationOffs
     Fork extension (`MenuSurfaces.cs`): an IR stage with several surface kinds (`surface_mix` in its stage.json) gets its own split
     in the variant's SurfaceTypes and each sector's SurfaceType (the kind of most of the sector), and a new location with such a
     stage its stages' split by length in SurfaceTypesData, as ACR's own Elatia (Gravel 85, Tarmac 15) and Greece (0.79 / 0.21).
+    A stage of one kind gets that kind in each sector's SurfaceType (until now the clone template's Gravel, also on Tarmac and
+    Snow). Both are checked first against the game's own rows (a round trip of their bytes); when they do not encode the same
+    way the values stay the template's, with a message.
   - `tile` / `logo` reuse a vanilla DT_TracksLocationsBackgrounds / Logos row (only Monte Carlo: Montecarlo / MonteCarlo). Otherwise the
     registry generates them (`MenuLocations.cs`, `menu-locations`) into the **registry container** as `/Game/AcrXs/Locations/<Loc>/T_<Loc>_{Tile,Logo}`
     and appends `AcrXs<Loc>` rows to DT_TracksLocationsBackgrounds / Logos (overridden only then; add-only):

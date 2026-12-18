@@ -346,6 +346,7 @@ document.addEventListener("keydown", (e) => {
       return;
     }
     if (state.stepNo === STEP.notes) return notes.undoLast();
+    if (state.stepNo === STEP.replay) return replay.undoLast();
     if (drawing.on) return drawing.undoChange();
     if (isOn(() => edgeEdit.on)) return edgeEdit.undo();
     if (onTerrainStep() && !state.lineEdit) return terrain.undoLast();
@@ -357,7 +358,7 @@ document.addEventListener("keydown", (e) => {
     placeSearch.focus();
     return;
   }
-  if ((e.ctrlKey || e.metaKey) && ["1", "2", "3", "4", "5", "6", "7"].includes(e.key)) {
+  if ((e.ctrlKey || e.metaKey) && ["1", "2", "3", "4", "5", "6", "7", "8"].includes(e.key)) {
     e.preventDefault();
     setStep(+e.key);
     return;
@@ -409,6 +410,7 @@ document.addEventListener("keydown", (e) => {
     }
     return;
   }
+  if (state.stepNo === STEP.replay) return replay.key(e, k);
   if (onTerrainStep()) {
     // the line (L) and the road's edges (W) are edited here too, beside the roadside they decide
     if (k === " ") {
@@ -655,18 +657,23 @@ function badgeSpec(m, n) {
   const text = abbrev(m.surface);
   return { cls: "surface", text, size: [Math.max(22, 10 + 8 * text.length), 18] };
 }
+// a surface as the lists show it: a road's with what it drives like, the game's stages that have it ("GravelHard · firm
+// gravel, as in Wales"); the others by name
+function surfaceLabel(name) {
+  const like = t(`map.surface.like.${name}`, { defaultValue: "" });
+  return like ? `${name} · ${like}` : name;
+}
 // the looks a stretch of this surface can take (core/surfaces.py looks_for), [] for a surface that is not a road's
 function looksOf(surface) {
   const s = state.info && state.info.surfaces.find((x) => x.name === surface);
   return (s && s.looks) || [];
 }
-// a look's name for a surface ("Wales (Hafren): dark, wet gravel"), the look itself if unknown
-function lookText(surface, look) {
-  const s = state.info && state.info.surfaces.find((x) => x.name === surface);
-  const by = state.info && state.info.road_looks && state.info.road_looks[look];
-  return (s && by && by[s.category] && by[s.category][1]) || look;
+// a look's name as shown ("Wales (Hafren): dark, wet gravel"): the language's own where it has one (the dirt roads), else the
+// table's (core/surfaces.py ROAD_LOOKS)
+function lookName(look, text) {
+  return t(`map.look.name.${look}`, { defaultValue: text });
 }
-// a stretch's look: one of the game's stages of its surface's kind (core/surfaces.py looks_for), or its kind's own;
+// a stretch's look: one of its surface's kind (core/surfaces.py looks_for), or its kind's own;
 // none for a surface that is not a road's (Concrete, Rock, ...). Terrain's stretches and Route's surface placemarks
 // (prefix: "look: ") use it alike.
 function roadLookSelect(surface, value, prefix = "") {
@@ -681,10 +688,15 @@ function roadLookSelect(surface, value, prefix = "") {
   });
   // the option shows what the look is like, not only its name ("Alsace dark · the darkest, newer, ..."); Auto the
   // kind's own by name ("Auto (Monte Carlo)")
-  const text = (k) => info.road_looks[k][kind][1];
+  const text = (k) => lookName(k, info.road_looks[k][kind][1]);
   const auto = looks.length ? (own ? t("map.look.autoOwn", { own: own.split(",")[0] }) : t("map.look.auto")) : "—";
   sel.append(el("option", { value: "", textContent: prefix + auto, title: own ? t("map.look.kindOwn", { kind, own }) : "" }));
-  for (const k of looks) sel.append(el("option", { value: k, textContent: prefix + text(k).replace(": ", " · "), title: text(k) }));
+  const option = (k) => el("option", { value: k, textContent: prefix + text(k).replace(": ", " · "), title: text(k) });
+  // the dirt roads (core/surfaces.py: dirt, dirt_...) apart from the gravel roads of the game's stages
+  const dirt = looks.filter((k) => /^dirt/.test(k));
+  const rest = looks.filter((k) => !dirt.includes(k)).map(option);
+  if (dirt.length) sel.append(el("optgroup", { label: t("map.look.group.gravel") }, ...rest), el("optgroup", { label: t("map.look.group.dirt") }, ...dirt.map(option)));
+  else sel.append(...rest);
   sel.value = looks.includes(value) ? value : "";
   sel.disabled = !looks.length;
   if (looks.length) sel.title = `${sel.value ? text(sel.value) : t("map.look.autoTitle", { kind: kind.toLowerCase(), own: ownText })}

@@ -1,4 +1,4 @@
-"""7 · Install (install/): names, spec options, what is installed, and the job that runs the builder. No PowerShell,
+"""8 · Install (install/): names, spec options, what is installed, and the job that runs the builder. No PowerShell,
 builder or game: the commands run here are Python."""
 
 import json
@@ -72,6 +72,7 @@ def test_spec_arguments(tmp_path, monkeypatch):
     args = install.spec_args(Path("ir"), "X", {"weather": "Greece"})
     assert args[args.index("-Weather") + 1] == "Greece"
     assert "-EdgePosts" not in args  # off by default
+    assert "-ReplayCameras" in args  # always (#2)
     assert "-EdgePosts" in install.spec_args(Path("ir"), "X", {"edge_posts": True})
 
 
@@ -408,6 +409,68 @@ def test_a_failed_step_ends_the_job(tmp_path):
     assert "exit code 2" in snap["error"]
 
 
+# mods/additive/build.ps1 stopped by acr-ref stage-build's checks (Vissi SS1, 2026-12-18): its FAIL line, then the error
+# PowerShell writes for the script's throw (colour codes taken out by _decode)
+VISSI = [
+    "PASS replay cameras: 51 of 51 in place, 51 in the actor's list",
+    "FAIL replay cameras: 1.8 to 5.0 m from the road's edge (needs 1.9 to 60 m: camera 5 at 1.8 m, from 620 m)",
+    "PASS respawn walls: min clearance to the DR2 road edges 10.94 m (>= 3 m)",
+    'stage-check: 1 FAIL, in the report\'s "checks" (E:/w/acr/additive/stage-vississ1.report.json)',
+    "Exception: C:\\app\\builder\\mods\\additive\\build.ps1:56",
+    "Line |",
+    '  56 |  …  if ($LASTEXITCODE -ne 0) { throw "$exe failed ($LASTEXITCODE)$(Get-E …',
+    "     |                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "     | E:\\w\\bin\\acr-ref\\acr-ref.exe failed (5)",
+]
+
+
+def test_failure_reasons_are_the_builders_fail_lines():
+    assert install.jobs.failure_reasons(VISSI) == [
+        "replay cameras: 1.8 to 5.0 m from the road's edge (needs 1.9 to 60 m: camera 5 at 1.8 m, from 620 m)"
+    ]
+    # without a FAIL line: the message of the error that stopped the script, its lines joined
+    assert install.jobs.failure_reasons([ln for ln in VISSI if not ln.startswith("FAIL")] + ["     | second line"]) == [
+        "E:\\w\\bin\\acr-ref\\acr-ref.exe failed (5) second line"
+    ]
+    assert install.jobs.failure_reasons(["building...", "done"]) == []
+
+
+def test_a_failed_build_says_why(tmp_path):
+    out = "\n".join(VISSI)
+    job = _job(
+        "install",
+        [
+            ("vissi_ss1", "spec", py("print('spec')")),
+            ("vissi_ss1", "build", py(f"import sys; print({out!r}); sys.exit(1)")),
+            (None, "install", py("print(1)")),
+        ],
+        tmp_path,
+        lines := [],
+    )
+    job.wait(30)
+    snap = job.snapshot()
+    assert snap["state"] == "failed"
+    assert (snap["failed_stage"], snap["failed_step"]) == ("vissi_ss1", "build")
+    assert snap["reasons"] == [VISSI[1][5:]]
+    assert snap["error"] == f"vissi_ss1: build failed (exit code 1): {VISSI[1][5:]}"
+    assert f"  {VISSI[1]}" in lines  # the log keeps all the output
+    assert lines[-1] == f"FAILED: {snap['error']}"
+
+
+def test_a_failed_step_of_the_app_says_why(tmp_path):
+    def keep():
+        raise OSError("the spec cannot be moved")
+
+    job = _job("install", [("s1", "keep spec", keep)], tmp_path, [])
+    job.wait(30)
+    snap = job.snapshot()
+    assert (snap["failed_stage"], snap["failed_step"], snap["reasons"]) == (
+        "s1",
+        "keep spec",
+        ["the spec cannot be moved"],
+    )
+
+
 def test_check_out_of_date_is_not_a_failure(tmp_path):
     job = _job("check", [(None, "check", py("import sys; print('out of date'); sys.exit(3)"))], tmp_path, [])
     job.wait(30)
@@ -638,6 +701,9 @@ def test_a_mixed_road_gets_each_kinds_look(tmp_path):
     assert install.road_styles(mixed, "greece") == "Gravel=gravel_fine"  # one look for every kind it has
     fine = _ir_of(tmp_path / "fine", "Tarmac", [("TarmacSmooth", 6000), ("GravelFine", 2000)])
     assert install.road_styles(fine) == "Gravel=gravel_fine"  # auto, mostly GravelFine: Loutraki's
+    assert install.road_styles(mixed, {"Gravel": "dirt_red"}) == "Gravel=gravel_dirt_red"
+    hard = _ir_of(tmp_path / "hard", "Gravel", [("GravelHard", 6000)])
+    assert install.road_style(hard, {"Gravel": "dirt"}) == "gravel_dirt"
     snowy = _ir_of(tmp_path / "snowy", "Gravel", [("GravelHard", 6000), ("SnowSweden", 1000), ("TarmacSmooth", 500)])
     assert install.road_styles(snowy, {"Snow": "vargasen"}) == "Snow=snow_vargasen,Tarmac=tarmac"
     one = _ir_of(tmp_path / "one", "Tarmac", [("TarmacSmooth", 7000)])
@@ -746,6 +812,7 @@ def test_the_road_look_from_the_stretches(tmp_path):
     )
     assert install.road_style(ir) == "gravel_elatia"
     assert install.road_style(ir, {"Gravel": "wales"}) == "gravel_elatia"  # the stretches decide
+    assert [(x["look"], x["style"]) for x in install.looks_used(ir)][0] == ("elatia", "gravel_elatia")
     assert install.road_styles(ir, {"Tarmac": "montecarlo"}) == "Tarmac=tarmac"  # the kind's own, for none set
 
 

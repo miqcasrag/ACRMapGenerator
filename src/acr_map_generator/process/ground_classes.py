@@ -4,7 +4,8 @@ from the land use outlines (process/landuse.py) and, for the fields, the aerial 
 A map knows where a field is, not what stands on it. That is told by the photo's colour: the median inside the field, so
 one field has one class and a shadow or a track does not change it. Green is "crop", the rest "straw" (ripe or harvested
 cereal). "soil" is never told by colour: on the stage this was set on, every field a colour rule called ploughed was a
-mown hayfield or standing cereal. Where too little of a field shows, it is "crop".
+mown hayfield or standing cereal. Where too little of a field shows, it is "crop". A vineyard is told the same way: green
+is "meadow" (grass between the rows), the rest "soil".
 
 <stage>/build/ground_classes/: tile_<ix>_<iy>.tif (uint8, the index of the class in index.json's `classes`) and
 index.json with the area of each class and, per field, its class and why (`fields`).
@@ -23,13 +24,13 @@ from scipy import ndimage as ndi
 
 from ..core import manifest, registry
 from ..core.files import read_line, write_atomic
-from ..core.land_cover import CLASSES, FIELD
+from ..core.land_cover import CLASSES, CLEAR, FIELD, VINEYARD
 from ..core.stage import Stage
 from .landuse import BAND, TILE, load_features, tiles_near
 
 CELL = 1.0  # m
-# later ones lie over earlier ones, where the source's outlines overlap
-ORDER = ("meadow", "soil", "straw", "crop", "forest", "forest_conifer", "scrub", "wetland", "yard")
+# later ones lie over earlier ones, where the source's outlines overlap on one level (LandUseProvider.level)
+ORDER = ("meadow", "soil", "straw", "crop", "forest", "forest_conifer", "scrub", "wetland", "yard", CLEAR)
 # the field's colour: red / green of the medians. Under GREEN green for sure; up to DRY green too, but not sure (mown,
 # olive green); over it ripe, harvested or dry
 GREEN = 0.985
@@ -121,6 +122,19 @@ def field_class(colour: dict | None) -> tuple[str, str]:
     return ("crop", "photo, not sure") if ratio <= DRY else ("straw", "photo")
 
 
+def vineyard_class(colour: dict | None) -> tuple[str, str]:
+    """The same for a vineyard. Its "not sure" is "soil": the rows are green in any case, so what is not green for sure
+    has bare earth between them."""
+    _, why = field_class(colour)
+    if why == "not seen":
+        return "meadow", why
+    green = colour["rgb"][0] / max(colour["rgb"][1], 1) < GREEN
+    return "meadow" if green else "soil", why
+
+
+BY_PHOTO = {FIELD: field_class, VINEYARD: vineyard_class}
+
+
 def _tile(shapes: list[dict], ix: int, iy: int) -> np.ndarray:
     """The classes of one tile, of the areas: a line (a hedge) is too narrow for the ground's triangles in the game, and
     would be left of it here and there only."""
@@ -128,11 +142,12 @@ def _tile(shapes: list[dict], ix: int, iy: int) -> np.ndarray:
     box = (ix * TILE, iy * TILE, (ix + 1) * TILE, (iy + 1) * TILE)
     grid = {"out_shape": (n, n), "transform": from_origin(box[0], box[3], CELL, CELL), "dtype": "uint8"}
     out = np.zeros((n, n), np.uint8)
-    for name in ORDER:
-        here = [s["geometry"] for s in shapes if s["class"] == name and _meets(s["bounds"], box)]
-        areas = [g for g in here if "Polygon" in g["type"]]
-        if areas:
-            out[rasterize(areas, **grid) > 0] = CLASSES.index(name)
+    here = [s for s in shapes if "Polygon" in s["geometry"]["type"] and _meets(s["bounds"], box)]
+    for level in sorted({s["level"] for s in here}):
+        for name in ORDER:
+            areas = [s["geometry"] for s in here if s["level"] == level and s["class"] == name]
+            if areas:
+                out[rasterize(areas, **grid) > 0] = 0 if name == CLEAR else CLASSES.index(name)
     return out
 
 
@@ -156,21 +171,25 @@ def build_ground_classes(stage: Stage) -> Path:
             continue
         bounds = _bounds(f["geometry"])
         if any(_meets(bounds, b) for b in boxes):  # the squares fetched reach much further
-            shapes.append({**f, "class": name, "bounds": bounds})
+            shapes.append({**f, "class": name, "level": provider.level(f), "bounds": bounds})
     for what, n in sorted(unknown.items()):
         print(f"  ground_classes: WARNING: {n} of a sort of land not known ({what}): left without a class")
 
-    fields = [s for s in shapes if s["class"] == FIELD and "Polygon" in s["geometry"]["type"]]
+    fields = [s for s in shapes if s["class"] in BY_PHOTO and "Polygon" in s["geometry"]["type"]]
     imagery = manifest.layer_path(area, "imagery")
-    colours = field_colours(fields, imagery) if imagery and fields else {}
+    colours: dict[int, dict] = {}
+    for level in sorted({f["level"] for f in fields}) if imagery else ():  # apart: one lying over another hides it
+        ns = [n for n, f in enumerate(fields) if f["level"] == level]
+        seen = field_colours([fields[n] for n in ns], imagery)
+        colours |= {ns[k]: c for k, c in seen.items()}
     rows = []
     for n, f in enumerate(fields):
-        f["class"], why = field_class(colours.get(n))
+        f["class"], why = BY_PHOTO[f["class"]](colours.get(n))
         rows.append({"id": f["id"], "class": f["class"], "why": why, **colours.get(n, {})})
 
     out_dir = area.kind_dir("ground_classes")
     tiles, cells = [], np.zeros(len(CLASSES), np.int64)
-    for ix, iy in squares if shapes else []:
+    for ix, iy in squares if any(s["class"] != CLEAR for s in shapes) else []:
         a = _tile(shapes, ix, iy)
         cells += np.bincount(a.ravel(), minlength=len(CLASSES))
         f = out_dir / f"tile_{ix}_{iy}.tif"

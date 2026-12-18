@@ -20,7 +20,7 @@ together.
    installer is not signed): More info, Run anyway.
 2. **Open the app, then Settings** (top right) and check the folders. The **builder work folder** must be chosen
    before you put stages in the game, **on the same drive as the game**.
-3. **To put stages in the game** (step 7, Install), your PC also needs a few free tools: PowerShell 7, the .NET 10
+3. **To put stages in the game** (step 8, Install), your PC also needs a few free tools: PowerShell 7, the .NET 10
    SDK, Rust and the C++ Build Tools. The installer's last page links each one, and Install lists what is still
    missing.
 
@@ -31,7 +31,7 @@ on the wiki.
 ## How it works
 
 One project is one location in the game's menu, and its stages are Routes on the map. The app is designed to take
-them into the game in seven steps:
+them into the game in eight steps:
 
 | Step | What you do |
 |---|---|
@@ -39,9 +39,10 @@ them into the game in seven steps:
 | **2. Terrain** | The road's surfaces and look, the ground, the ditches, walls and rockfaces beside the road, the trees and buildings |
 | **3. Props** | Guardrails and fences, and the rally event's items: signs, tape, barriers, marshals and spectators, placed by safety rules; trees planted by hand |
 | **4. Pacenotes** | Pacenotes suggested from the road: edit them yourself, and check them by driving the stage in 2D or 3D |
-| **5. Menu** | Images and texts for the game's menu (coming later) |
-| **6. Build** | Makes each stage's **Stage IR** (the stage as data) |
-| **7. Install** | Builds the stage mod from the Stage IR with your own installed copy of Assetto Corsa Rally, and installs it next to other stage mods |
+| **5. Cameras** | The replay's cameras beside the road, placed where they see the car: move one, put it on the other side or higher, turn it off, and watch the stage from them |
+| **6. Menu** | Images and texts for the game's menu (coming later) |
+| **7. Build** | Makes each stage's **Stage IR** (the stage as data) |
+| **8. Install** | Builds the stage mod from the Stage IR with your own installed copy of Assetto Corsa Rally, and installs it next to other stage mods |
 
 For what the app makes, see [What ACRMG makes](docs/glossary.md#what-acrmg-makes).<br/>
 For each step in detail, see [the app on the wiki](https://github.com/icq4ever/ACRMapGenerator/wiki/App).<br/>
@@ -183,7 +184,7 @@ blender --python scripts/blender_view_package.py -- <project>/<stage>/build/pack
 building from a Stage IR without any DR2 data, menu registration from the IR, pacenotes and installing next to other
 stage mods. The original repository's licence files and notices are in `builder/`.
 
-The app's step 7 runs the commands below for you. By hand you need Windows, the game, the
+The app's step 8 runs the commands below for you. By hand you need Windows, the game, the
 [.NET 10 SDK](https://dotnet.microsoft.com/), [PowerShell 7](https://github.com/PowerShell/PowerShell),
 [Rust](https://rustup.rs/) (for retoc and the mappings tool) and git. The builder reuses the game's files through
 hard links, so its work folder (`ACRXS_WORK`) must be **on the game's drive**. One-time setup:

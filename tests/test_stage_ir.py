@@ -80,3 +80,19 @@ def test_the_road_line_takes_a_point_given_twice():
     for n in (slice(None), [0, 4]):
         line = np.array(road_line(s[n], st[n], np.full(len(s[n]), 5.0), 0, 30))
         assert len(line) == 31 and np.allclose(line[:, 0], np.arange(31), atol=1e-3) and np.allclose(line[:, 1], 5)
+
+
+def test_the_roads_look_per_vertex_for_its_ditches():
+    """_drawn_at: the builder's style each centreline vertex is drawn in, as the stones have it (a gravel ditch beside a
+    dirt road takes its soil); before the first stretch and past the last, theirs."""
+    from acr_map_generator.export.stage_ir import _drawn_at
+
+    runs = [{"from_m": 10.0, "to_m": 50.0, "surface": "GravelFine", "look": "dirt_dark"},
+            {"from_m": 50.0, "to_m": 80.0, "surface": "GravelFine", "look": None},
+            {"from_m": 80.0, "to_m": 90.0, "surface": "TarmacSmooth", "look": None}]  # fmt: skip
+    s = np.array([0.0, 20.0, 49.9, 50.0, 79.0, 85.0, 120.0])
+    got = list(_drawn_at(s, runs, "Gravel"))
+    # the stage's most: its own look
+    assert got[:3] == ["gravel_dirt_dark"] * 3 and got[3:5] == ["gravel_dirt_dark"] * 2
+    assert got[5:] == [None, None]
+    assert list(_drawn_at(s, [], "Gravel")) == [None] * len(s)

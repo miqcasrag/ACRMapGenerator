@@ -9,6 +9,7 @@
   - surface         : `location.surface` when the IR gives one, else the longest surface in `surface_segments`
                       (asphalt / tarmac / concrete / cobblestones -> Tarmac, snow / ice -> Snow, else Gravel)
   - length          : `length_m`
+  - start location  : `coordinates.start_geo` (the menu's StartLocation, fork extension)
   - menu images     : route map, track map and elevation profile drawn from the IR (elevations are absolute, ElevationOffset 0)
 
   The new location copies a vanilla location of the same surface (Tarmac: Alsace, Gravel: Wales, Snow: Livigno) and keeps
@@ -35,11 +36,12 @@ param(
     [string]$LogoColors = '#1F3A93,#FFFFFF',    # generated plate: "<plate>,<stripe>,..."
     [string]$SkySection,                        # config/sky.toml section (default: the sun of the IR's start, coordinates.start_geo)
     [Nullable[double]]$SkyTimeZone,             # that sun's UTC offset in force there on its date (default: the longitude's hour)
-    [string]$VisualStyle,                       # config/visuals.toml [textured.<style>]: tarmac_montecarlo, tarmac_alsace, tarmac_alsace_dark, tarmac_greece, gravel_hard (Hafren), gravel_fine (Loutraki), gravel_elatia, snow_vargasen (default: gravel_fine for a mostly GravelFine gravel stage, else by surface)
+    [string]$VisualStyle,                       # config/visuals.toml [textured.<style>]: tarmac_montecarlo, tarmac_alsace, tarmac_alsace_dark, tarmac_greece, gravel_hard (Hafren), gravel_fine (Loutraki), gravel_elatia, gravel_dirt, gravel_dirt_stony, gravel_dirt_dark, gravel_dirt_red (dirt roads), snow_vargasen (default: gravel_fine for a mostly GravelFine gravel stage, else by surface)
     [string]$VisualStyles,                      # fork extension: a look per surface kind for a mixed road, "Gravel=gravel_elatia,Tarmac=tarmac_alsace_dark" (the spec's VisualStyles; stage-build --visuals-road-styles): each kind's stretches drawn in its style, the rest in VisualStyle's; a Stage IR whose surface_segments carry a style (a look per stretch) is drawn by those instead, these only for the stretches without one
     [string]$NativeGround,                      # fork extension: "on" or "key=value;..." (config/native-ground.toml keys; scripts/native-ground-lib.ps1): the ground in the game's own textures instead of the aerial imagery (the spec's NativeGround)
     [switch]$EdgePosts,                         # fork extension: the debug posts along the road's edges (the spec's EdgePosts; off: none, as by default)
     [switch]$Marshals,                          # fork extension, prototype: Hafren's marshals at the start and the stop zone (the spec's Marshals; off: none)
+    [switch]$ReplayCameras,                     # fork extension: the replay's TV cameras along this road (the spec's ReplayCameras; off: Hafren's, left where they are)
     [ValidateSet('Wales', 'Greece', 'Alsace', 'MonteCarlo', 'Sweden', 'Livigno')]
     [string]$Weather,                           # fork extension: the game region whose weather the stage draws from: Wales, Greece, Alsace, MonteCarlo, Sweden, Livigno (the spec's Weather; acr-additive Weather.cs; default: the template's, Wales)
     [double]$GroundOffset = 0,
@@ -195,6 +197,10 @@ $spec = [ordered]@{
         }
     }
 }
+# the menu's start location (fork extension, MenuInfo.cs): the IR's start_geo, at the timing start
+if ($irJson.coordinates.start_geo) {
+    $spec.Variants[0].Start = [ordered]@{ Latitude = [double]$irJson.coordinates.start_geo.lat; Longitude = [double]$irJson.coordinates.start_geo.lon }
+}
 if ($SkySection) { $spec.SkySection = $SkySection }
 elseif ($irJson.coordinates.start_geo) {
     # the sun of the stage's own place, as config/sky.toml's fields: a local summer afternoon. The time zone: the legal
@@ -213,6 +219,7 @@ if ($NativeGround) { $spec.NativeGround = ConvertTo-NativeGroundSpec $NativeGrou
 if ($Weather) { $spec.Weather = $Weather }   # fork extension
 $spec.EdgePosts = [bool]$EdgePosts   # fork extension: always written, so a spec from before it is told apart (ACRMG's install status)
 if ($Marshals) { $spec.Marshals = $true }   # fork extension
+if ($ReplayCameras) { $spec.ReplayCameras = $true }   # fork extension
 if ($GroundOffset -ne 0) { $spec.GroundOffset = $GroundOffset }
 if ($ServicePark -ne 'none') { $spec.ServicePark = $ServicePark }
 # IR elevations are absolute (metres above sea level), so the menu's min / max / start elevation need no offset

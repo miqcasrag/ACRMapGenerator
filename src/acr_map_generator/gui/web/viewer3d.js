@@ -11,6 +11,9 @@ import { rallyShape } from "./rally_shapes3d.js";
 const SKY = 0xbfd4e6;
 const EYE = 1.4; // m above the road when driving
 const AHEAD = 18; // m the camera looks ahead when driving
+// the replay cameras' lens as the game's zoom sets it (builder ReplayCameras.cs): metres; the sensor's width and the focal
+// lengths in mm
+const LENS = { car: 0.75, frame: 8, sensor: 23.76, min: 24, max: 260 };
 const LABEL_AHEAD = 350; // m: corner labels over the road show this far ahead
 
 const v3 = {
@@ -29,6 +32,8 @@ const v3 = {
   last: 0,
   visible: false,
   loading: 0,
+  tv: null, // Cameras: {camera, car, ahead} (the IR's x, y, z): the view through a replay camera's lens
+  orbit: null, // the view it was taken from
 };
 
 function el(tag, props = {}, ...kids) {
@@ -780,11 +785,24 @@ function makeCar() {
 }
 // the car on the road while orbiting in Pacenotes, an arrow over it that keeps its size: the car itself is a dot from afar
 function drawCar() {
+  if (v3.tv) return; // film() places it
   const on = plays() && !v3.drive.on;
   if (!on) {
     if (v3.car) v3.car.visible = v3.car.userData.arrow.visible = false;
     return;
   }
+  ownCar();
+  const arrow = v3.car.userData.arrow;
+  const p = carAt(v3.drive.s);
+  v3.car.visible = arrow.visible = true;
+  v3.car.position.copy(p);
+  v3.car.lookAt(carAt(v3.drive.s + 4));
+  arrow.position.copy(p).add(new THREE.Vector3(0, 2.2, 0));
+  arrow.quaternion.copy(v3.camera.quaternion); // down on the screen, from above too
+  arrow.scale.setScalar(Math.max(1, v3.camera.position.distanceTo(p) / 35));
+}
+// the scene's car and its arrow, made when first needed
+function ownCar() {
   if (!v3.car) {
     v3.car = makeCar();
     const arrow = new THREE.Mesh(
@@ -795,14 +813,39 @@ function drawCar() {
     v3.car.userData.arrow = arrow;
     v3.root.add(v3.car, arrow);
   }
-  const arrow = v3.car.userData.arrow;
-  const p = carAt(v3.drive.s);
-  v3.car.visible = arrow.visible = true;
-  v3.car.position.copy(p);
-  v3.car.lookAt(carAt(v3.drive.s + 4));
-  arrow.position.copy(p).add(new THREE.Vector3(0, 2.2, 0));
-  arrow.quaternion.copy(v3.camera.quaternion); // down on the screen, from above too
-  arrow.scale.setScalar(Math.max(1, v3.camera.position.distanceTo(p) / 35));
+}
+// Cameras: the car seen from a replay camera, the lens zoomed on it as the game does (the car about the same size at any
+// distance, within the lens's ends). null: the view as it was before
+function tv(shot) {
+  v3.tv = shot;
+  if (shot || !v3.orbit) return;
+  v3.camera.fov = v3.orbit.fov;
+  v3.camera.updateProjectionMatrix();
+  v3.camera.position.copy(v3.orbit.at);
+  v3.controls.target.copy(v3.orbit.to);
+  v3.orbit = null;
+  v3.controls.enabled = !v3.drive.on;
+  v3.controls.update();
+  if (v3.notes.group) v3.notes.group.visible = true;
+  drawCar();
+}
+function film() {
+  const { camera, car, ahead } = v3.tv;
+  if (!v3.orbit) v3.orbit = { at: v3.camera.position.clone(), to: v3.controls.target.clone(), fov: v3.camera.fov };
+  v3.controls.enabled = false;
+  if (v3.notes.group) v3.notes.group.visible = false;
+  const at = new THREE.Vector3(...car);
+  ownCar();
+  v3.car.visible = true;
+  v3.car.userData.arrow.visible = false;
+  v3.car.position.copy(at);
+  v3.car.lookAt(new THREE.Vector3(...ahead));
+  v3.camera.position.set(...camera);
+  at.y += LENS.car;
+  v3.camera.lookAt(at);
+  const focal = Math.max(LENS.min, Math.min(LENS.max, (LENS.sensor * v3.camera.position.distanceTo(at)) / LENS.frame));
+  v3.camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(LENS.sensor / 2 / focal / v3.camera.aspect)); // the sensor's width across the view
+  v3.camera.updateProjectionMatrix();
 }
 const carAt = (s) => pointAt(s).add(new THREE.Vector3(0, -0.15, 0)); // on the road (the line is lifted a little)
 // orbiting while it plays: the view goes along with the car, as turned, zoomed and moved by the mouse (a drag under way
@@ -1580,7 +1623,8 @@ function tick(t) {
     if (from) rideAlong(from);
     else placeDriver();
   }
-  if (!v3.drive.on) {
+  if (v3.tv && v3.root) film();
+  else if (!v3.drive.on) {
     v3.controls.update();
     drawCar();
   }
@@ -1801,6 +1845,7 @@ function step(d) {
 window.viewer3d = {
   show,
   hide,
+  tv,
   drive: (on) => setDrive(on),
   play: (on) => setPlaying(on),
   setNotes,

@@ -142,7 +142,7 @@ class Api:
         self._session: Session | None = None
         self._initial = initial_file
         self._job = None  # the running or last BuildJob
-        self._install = None  # the running or last install.InstallJob (7 · Install)
+        self._install = None  # the running or last install.InstallJob (8 · Install)
         self._files = None  # the local file server (map overlays, 3D view, voices): _file_server()
 
     def _opts(self, opts: dict | None) -> dict:
@@ -324,7 +324,7 @@ class Api:
         }
 
     def _install_settings(self) -> dict:
-        """The game's folder and the builder's work folder (7 · Install), as chosen and as found."""
+        """The game's folder and the builder's work folder (8 · Install), as chosen and as found."""
         from .. import install
         from ..core import paths
 
@@ -658,6 +658,18 @@ class Api:
         return self._session.set_planting(key, trees)
 
     @_safe
+    def replay_view(self, key: str) -> dict:
+        """The Cameras step's replay cameras (Session.replay_view); {"built": False} without a Stage IR."""
+        if not stage_exists(self._session.stage(key).stage_id):
+            return {"built": False}
+        return self._session.replay_view(key)
+
+    @_safe
+    def set_replay(self, key: str, hand: dict) -> dict:
+        """The cameras set by hand as edited on the map, into the stage's Terrain draft (Session.set_replay)."""
+        return self._session.set_replay(key, hand)
+
+    @_safe
     def scenery(self, key: str) -> dict:
         """The Terrain step's trees and buildings from the LiDAR: the stage's [scenery] choices and whether its data
         can place them (Session.scenery)."""
@@ -680,7 +692,7 @@ class Api:
     @_safe
     def set_native_ground(self, key: str, change: dict) -> dict:
         """Set some of the stage's [native_ground] keys (None: the default) into its Terrain draft (the stage file on
-        Save); Install (7) uses them."""
+        Save); Install (8) uses them."""
         from ..native_terrain_texturing import set_settings
 
         return set_settings(self._session.stage(key).stage_id, change)
@@ -913,7 +925,7 @@ class Api:
     @_safe
     def build(self, keys: list, opts: dict | None = None, force: bool = False, targets: list | None = None) -> dict:
         """Write each stage's file from the route, then build it (in the background; see build_status): every step, or
-        what `targets` need (Pacenotes' 3D: ["stage_ir"])."""
+        what `targets` need (Pacenotes' 3D: ["replay_cameras"])."""
         return self._start_build(keys, opts, force=bool(force), targets=list(targets) if targets else None)
 
     @_safe
@@ -1058,7 +1070,7 @@ class Api:
         if self._job:
             self._job.cancel()
 
-    # --- Install (7): the ACR mod, built by the builder and installed in the game (install/) ---
+    # --- Install (8): the ACR mod, built by the builder and installed in the game (install/) ---
 
     def _busy_with(self, doing: str, capital: bool = False) -> str | None:
         """What is running that `doing` must wait for (a build or a fetch, an install), None when nothing is."""
@@ -1121,7 +1133,7 @@ class Api:
             (p for p in paths if p.is_file()), None
         )
         if path is None:
-            return {"error": "no CREDITS.md in this stage's Stage IR: Build writes it (6 · Build, Update)"}
+            return {"error": "no CREDITS.md in this stage's Stage IR: Build writes it (7 · Build, Update)"}
         return _open_path(path, folder)
 
     @_safe
@@ -1168,7 +1180,7 @@ class Api:
             st = s.stage(k)
             ir = install.ir_folder(st.stage_id)
             if ir is None:
-                raise RuntimeError(f"{st.label}: no Stage IR yet: build it first (6 · Build)")
+                raise RuntimeError(f"{st.label}: no Stage IR yet: build it first (7 · Build)")
             todo.append((st.stage_id, ir, install.acr_id(loc["id"], st.stage_id)))
         self._install = install.install_job(todo, install.spec_options(loc), log=s.log.append).start()
         return self._install.snapshot()
@@ -1222,7 +1234,7 @@ class Api:
         return self._session.log.append if self._session else print
 
     def game_running(self) -> bool:
-        """Whether the game is open: the page asks again and again while 7 · Install is shown."""
+        """Whether the game is open: the page asks again and again while 8 · Install is shown."""
         from .. import install
 
         return install.game_running()

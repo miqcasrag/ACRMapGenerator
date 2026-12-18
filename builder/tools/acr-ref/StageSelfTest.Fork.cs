@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace AcrRef;
 
 /// fork extension: stage-selftest's checks of the fork's own code, called from Run.
@@ -18,6 +20,46 @@ internal static partial class StageSelfTest
         check(problem is null, "ground under what the car knocks over: on the road its prop stands on, over or under a bridge" + (problem is null ? "" : $": {problem}"));
     }
 
+    /// The ground levelled for the service park (ServicePark.FlattenGround): where two of its sections meet, on the slope
+    /// round the pad too, both have the same normal, so the light does not break between their textures.
+    static void PadLightTest(Action<bool, string> check)
+    {
+        static Vector3 Point(int i, int j) => new(i * 200, j * 200, 500 * MathF.Sin(i * 0.2f) * MathF.Cos(j * 0.17f));
+        var parts = new[] { new ProcMesh.Section(), new ProcMesh.Section() };   // in turns, 5 cells wide
+        var ids = new Dictionary<(int, int, int), uint>();
+        const int N = 60;
+        for (int j = 0; j < N; j++)
+            for (int i = 0; i < N; i++)
+            {
+                int of = i / 5 % 2; var s = parts[of];
+                uint At(int x, int y)
+                {
+                    if (ids.TryGetValue((of, x, y), out var v)) return v;
+                    s.Pos.Add(Point(x, y)); s.Nrm.Add(Vector3.UnitZ); s.Uv.Add(Vector2.Zero);
+                    return ids[(of, x, y)] = (uint)s.Pos.Count - 1;
+                }
+                s.Idx.AddRange([At(i, j), At(i, j + 1), At(i + 1, j), At(i + 1, j), At(i, j + 1), At(i + 1, j + 1)]);
+            }
+        var rep = ServicePark.FlattenGround(new ServicePark.Pad(0, 60, 60, 8, -15, 15, -15, 15), parts, new System.Text.Json.Nodes.JsonArray("terrain:a", "terrain:b"));
+        var other = new Dictionary<Vector3, Vector3>();
+        for (int i = 0; i < parts[0].Pos.Count; i++) other[parts[0].Pos[i]] = parts[0].Nrm[i];
+        int shared = 0, broken = 0;
+        for (int i = 0; i < parts[1].Pos.Count; i++)
+            if (other.TryGetValue(parts[1].Pos[i], out var n)) { shared++; if (Vector3.Distance(n, parts[1].Nrm[i]) > 1e-4f) broken++; }
+        check(rep.Count == 2 && shared > 0 && broken == 0, $"service park pad: {broken} of {shared} points shared by two ground sections with a normal of their own in each");
+    }
+
+    /// The dirt roads' materials (RoadSoil.cs), with --visuals <config/visuals.toml>; without the templates (a legacy root
+    /// extracted before them) nothing to do.
+    static void RoadSoilTest(string root, Options o, Action<bool, string> check)
+    {
+        if (o.Named.GetValueOrDefault("visuals") is not { } visuals) return;
+        var cfg = Toml.Load(visuals);
+        var missing = new[] { "soil_mic_template", "edge_road_mic_template" }.Select(k => cfg.Str("dr2_textures", k)).FirstOrDefault(t => !File.Exists(Path.Combine(root, "acr", "Content", t["/Game/".Length..] + ".uasset")));
+        if (missing is null) RoadSoil.SelfTest(root, visuals, check);
+        else Console.WriteLine($"SKIP road looks: no {missing} in {root}");
+    }
+
     /// Another region's dust and tyre marks put into the host's level (WheelEffects.cs); without the level (a root of the four
     /// packages above only) nothing to do.
     static void WheelEffectsTest(string root, string usmap, Action<bool, string> check)
@@ -26,6 +68,13 @@ internal static partial class StageSelfTest
         if (!File.Exists(level)) return;
         var problem = WheelEffects.SelfTest(level, usmap);
         check(problem is null, "wheel effects: Greece's set put into the host's level reads back, every other export as it was" + (problem is null ? "" : $": {problem}"));
+    }
+
+    /// The replay's cameras: their values written back as they were, more of them added to the actor (ReplayCameras.cs).
+    static void ReplayCamerasTest(string root, string usmap, Action<bool, string> check)
+    {
+        var problem = ReplayCameras.SelfTest(HostPaths.Resolve(root, HostPaths.Cell), usmap);
+        check(problem is null, "replay cameras: the host's values written back are its bytes; a list grown to 80 reads back, the host's own as they were" + (problem is null ? "" : $": {problem}"));
     }
 
     /// GameMeshInstances: appending exports to the host cell. One export (a copy of the SplinesActor's

@@ -428,6 +428,7 @@ body.step-install #step-pane { padding: 16px 20px; }
 
 /* Install */
 #inst-error { color: var(--error); margin: 8px 0; white-space: pre-wrap; }
+#inst-stages tr.inst-fail td { color: var(--error); font-size: 0.92em; white-space: normal; padding-top: 0; }
 .inst-lost { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--error); }
 .inst-lost ul { margin: 6px 0; padding-left: 18px; }
 .step-card h3 { font-size: 14px; margin: 18px 0 6px; }
@@ -446,7 +447,7 @@ body.step-install #step-pane { padding: 16px 20px; }
 .inst-spec { margin-top: 10px; border: 1px solid var(--line); border-radius: 4px; }
 .inst-spec .toml-head { padding: 4px 8px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line); word-break: break-all; }
 .inst-spec pre { margin: 0; padding: 6px 8px; max-height: 260px; overflow: auto; font-size: 12px; user-select: text; }
-/* 7 · Install lists the stages itself: no side panel */
+/* 8 · Install lists the stages itself: no side panel */
 body.step-install aside, body.step-install #splitter, body.step-install #toml-panel { display: none !important; }
 .inst-acts { white-space: nowrap; text-align: right; }
 .inst-acts button { font-size: 12px; padding: 2px 10px; margin-left: 4px; }
@@ -518,6 +519,44 @@ body:not(.no-profile) #map-wrap:has(#notes-timeline:not([hidden])) #view3d { bot
 body.no-profile #notes-timeline { display: none; }
 body.no-profile #notes-mapplay { bottom: 30px; } /* above the map's attribution */
 #notes-timeline svg { display: block; }
+/* Cameras: the strip under the map: play, where the car is, each camera's road and where it does not see the car */
+#replay-strip { position: absolute; left: 0; right: 0; bottom: 0; height: 66px; z-index: 670; display: flex; align-items: center; gap: 8px;
+  padding-left: 10px; background: var(--panel); border-top: 1px solid var(--line); }
+#replay-strip[hidden] { display: none; }
+#map-wrap:has(#replay-strip:not([hidden])) :is(#map, #view3d) { bottom: 66px; }
+#rp-play { width: 32px; height: 32px; padding: 0; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+#rp-play svg { width: 20px; height: 20px; }
+#rp-km { flex: none; width: 58px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
+#replay-road { flex: 1; min-width: 0; height: 100%; cursor: pointer; touch-action: none; }
+#replay-road svg { display: block; user-select: none; }
+#replay-road rect { fill: light-dark(#c3d3df, #3a4552); }
+#replay-road .hand rect { fill: light-dark(#f0bd66, #8a6414); }
+#replay-road .on rect { fill: #4c8dff; }
+#replay-road .t-hidden { fill: #e53935; }
+#replay-road text { fill: var(--text); font-size: 11px; pointer-events: none; }
+#replay-road .on text { fill: #fff; font-weight: 700; }
+#replay-road .t-axis { fill: var(--muted); font-size: 10px; }
+#replay-road .t-car { stroke: #ff3b3b; stroke-width: 2; }
+/* the cameras on the map (dots from afar), and in the panel */
+.tvcam { box-sizing: border-box; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: #263238; color: #fff; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.5); font: 700 10px/1 system-ui, sans-serif; }
+.tvcam.hand { border-color: #ffb300; }
+.tvcam.low { background: #a33a1f; }
+.tvcam.on { background: #4c8dff; transform: scale(1.25); }
+.tvcam.off { background: #fff; color: #78909c; border: 2px dashed #78909c; font-size: 14px; }
+.tvcam-dots .tvcam:not(.on) { transform: scale(.5); font-size: 0; }
+#replay-card { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin: 8px 0; }
+#replay-card :is(.cam-head, .cam-row) { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#replay-card .cam-row { padding: 2px 0; }
+#replay-card .cam-row button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+#replay-card input[type=range] { width: 100%; box-sizing: border-box; }
+#replay-box .warn { color: var(--warn); }
+#replay-list { max-height: max(160px, calc(100vh - 620px)); overflow-y: auto; }
+.list.cams li { cursor: pointer; align-items: center; }
+.list.cams .tvcam-no { width: 24px; flex: none; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.list.cams .km { width: 66px; white-space: nowrap; }
+.list.cams .grow { flex: 1; }
+body.replay-tv :is(#v3-legend, #v3-mode-orbit, #v3-mode-drive) { display: none; }
 /* Pacenotes, Map: playing the calls along the road */
 #notes-mapplay { position: absolute; right: 12px; bottom: 148px; z-index: 660; display: flex; align-items: center; gap: 4px;
   background: rgba(20,24,28,.84); color: #fff; border-radius: 10px; padding: 4px 8px; box-shadow: 0 2px 10px rgba(0,0,0,.35); }
@@ -650,12 +689,12 @@ body.notes-drive #v3-legend { display: none; }
 #legend .legend-toggle input { margin: 0; }
 #legend .legend-sep { height: 1px; background: var(--line); margin: 4px 0; }
 /* Build's view switch, over the map and the 3D view alike */
-#notes-switch { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 660; display: flex;
+:is(#notes-switch, #replay-switch) { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 660; display: flex;
   border: 1px solid var(--line); border-radius: 6px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
-#notes-switch[hidden] { display: none; }
-#notes-switch button { border: none; border-radius: 0; background: var(--panel); padding: 6px 14px; }
-#notes-switch button + button { border-left: 1px solid var(--line); }
-#notes-switch button.on { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+:is(#notes-switch, #replay-switch)[hidden] { display: none; }
+:is(#notes-switch, #replay-switch) button { border: none; border-radius: 0; background: var(--panel); padding: 6px 14px; }
+:is(#notes-switch, #replay-switch) button + button { border-left: 1px solid var(--line); }
+:is(#notes-switch, #replay-switch) button.on { background: var(--accent); color: var(--accent-text); font-weight: 600; }
 body.notes-drive #v3-hud { right: auto; }
 body.notes-drive #v3-mode-orbit, body.notes-drive #v3-mode-drive { display: none; } /* the Map | 3D | Drive switch does it */
 /* each card as tall as its calls (not the tallest one's), below the Map / Drive switch; grown cards grow downwards */

@@ -1,4 +1,4 @@
-// 7 · Install: each stage's ACR mod built from its Stage IR with the bundled builder and installed in the game, next
+// 8 · Install: each stage's ACR mod built from its Stage IR with the bundled builder and installed in the game, next
 // to the other stage mods (install/). The page shows what the builder needs and, per stage, whether it is
 // installed; the builder runs in the background (install_status), its output in the log.
 "use strict";
@@ -174,9 +174,9 @@ function renderLostStages(lost) {
 function roadLookPick(o, s) {
   if (s.looks && s.looks.length) {
     const short = (text) => text.split(":")[0];
-    const all = s.looks.map((x) => `${x.text} (${x.km.toFixed(1)} km)`).join("\n");
+    const all = s.looks.map((x) => `${lookName(x.look, x.text)} (${x.km.toFixed(1)} km)`).join("\n");
     return el("span", {
-      textContent: s.looks.map((x) => short(x.text)).join(", "),
+      textContent: s.looks.map((x) => short(lookName(x.look, x.text))).join(", "),
       title: t("install.look.stretches.title", { all }),
     });
   }
@@ -185,12 +185,12 @@ function roadLookPick(o, s) {
   if (!ofSurface.length) return el("span", { className: "muted", textContent: s.surface ? "—" : "" });
   const short = (text) => text.split(":")[0];
   const styled = ofSurface.find(([, by]) => by[s.surface][0] === s.road_style); // what auto picks (gravel by its surface)
-  const auto = s.road_look === "auto" && styled ? short(styled[1][s.surface][1]) : ((inst.states.road_auto || {})[s.surface] || t("install.look.builders")).split(",")[0];
+  const auto = s.road_look === "auto" && styled ? short(lookName(styled[0], styled[1][s.surface][1])) : ((inst.states.road_auto || {})[s.surface] || t("install.look.builders")).split(",")[0];
   const pick = el(
     "select",
     { title: t("install.look.pick.title", { surface: s.surface, auto: (inst.states.road_auto || {})[s.surface] || "" }) },
     el("option", { value: "auto", textContent: t("install.look.auto", { look: auto }) }),
-    ...ofSurface.map(([value, by]) => el("option", { value, textContent: short(by[s.surface][1]), title: by[s.surface][1] }))
+    ...ofSurface.map(([value, by]) => el("option", { value, textContent: short(lookName(value, by[s.surface][1])), title: lookName(value, by[s.surface][1]) }))
   );
   pick.value = s.road_look || "auto";
   pick.onclick = (e) => e.stopPropagation(); // not a row click
@@ -278,7 +278,9 @@ function renderInstallStages(r) {
   $("inst-no-file").hidden = has;
   $("inst-stages").hidden = !has;
   if (!has) return;
-  const rows = state.outlines.map((o) => {
+  // the stage whose install failed last (the job's failed_stage): a line under its row says why
+  const failed = r.job && r.job.state === "failed" && r.job.kind === "install" ? r.job.failed_stage : null;
+  const rows = state.outlines.flatMap((o) => {
     const s = r.stages[o.label] || { state: "none" };
     const known = s.state in INST_STATES;
     const [text, cls, title] = known ? [t(`install.state.${s.state}`), INST_STATES[s.state], t(`install.state.${s.state}.title`)] : [s.state, "", ""];
@@ -309,7 +311,12 @@ function renderInstallStages(r) {
     );
     tr.dataset.label = o.label;
     tr.onclick = () => selectStage(o);
-    return tr;
+    if (!failed || o.stage_id !== failed) return [tr];
+    const failText = t("install.row.failed", { reasons: failReasons(r.job) }) + " " + keptText(s);
+    const failRow = el("tr", { className: "inst-fail" }, el("td", { colSpan: tr.cells.length, textContent: failText }));
+    failRow.dataset.label = o.label;
+    failRow.onclick = () => selectStage(o);
+    return [tr, failRow];
   });
   $("inst-stages").tBodies[0].replaceChildren(...rows);
   markInstallRows();
@@ -457,10 +464,29 @@ async function pollInstall() {
   setBusy(-1);
   let msg = { done: words[1], failed: words[2], cancelled: words[3] }[j.state] || j.state;
   if (j.kind === "check" && j.state === "done") msg = t(j.exit_code === 3 ? "install.check.outdated" : "install.check.current");
-  setStatus(j.error ? t("install.status.doneError", { what: msg, seconds: j.seconds, error: j.error }) : t("install.status.done", { what: msg, seconds: j.seconds }));
-  $("inst-error").textContent = j.error ? t("install.error.seeLog", { error: j.error }) : "";
-  $("inst-error").hidden = !j.error;
+  const error = failureText(j, inst.states); // the states as they were before the job: refresh reads them again
+  setStatus(error ? t("install.status.doneError", { what: msg, seconds: j.seconds, error }) : t("install.status.done", { what: msg, seconds: j.seconds }));
+  $("inst-error").textContent = error ? t("install.error.seeLog", { error }) : "";
+  $("inst-error").hidden = !error;
   await inst.refresh();
+}
+
+// why a job failed: the builder's own lines (its checks' FAIL lines, else its error), as it wrote them
+// (install/jobs.py failure_reasons), else the error the app gives
+function failReasons(j) {
+  return ((j.reasons || []).join("; ") || j.error || "").replace(/\.$/, ""); // the sentence ends after it
+}
+// whether the game still has the stage as installed before (a failed build leaves its container as it was)
+function keptText(row) {
+  return t(row && (row.state === "installed" || row.state === "outdated") ? "install.failed.kept" : "install.failed.notIn");
+}
+// a failed job's message: for a stage's build, which stage and why, and what the game has of it now
+function failureText(j, states) {
+  if (!j.error) return "";
+  const o = j.state === "failed" && j.kind === "install" && j.failed_stage && state.outlines.find((x) => x.stage_id === j.failed_stage);
+  if (!o) return failReasons(j);
+  const row = states && states.stages ? states.stages[o.label] : null;
+  return t("install.failed.stage", { stage: shown(o), reasons: failReasons(j) }) + " " + keptText(row);
 }
 
 // a stage whose start is narrower than the build's rule (install.start_min_width): the game may not start it (#90)

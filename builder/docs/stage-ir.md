@@ -375,7 +375,7 @@ ACRMapGenerator): which keys the build reads, which it ignores, and what it expe
 | `schema`, `version` | must be `"acrxs/stage-ir"`, `>= 2` (`scripts/gen-ir-spec.ps1` refuses anything else) |
 | `name` | track and stage name in the menu, as written (any Unicode) |
 | `length_m` | stage length in the menu (km) |
-| `coordinates` | the convention in "Coordinate convention"; `y` is used as **absolute elevation** for the menu's min / max / start elevation |
+| `coordinates` | the convention in "Coordinate convention"; `y` is used as **absolute elevation** for the menu's min / max / start elevation. **Fork extension:** `start_geo` {`lat`, `lon`} (WGS84) is the menu's start location (`StartLocation`) and the sky's place |
 | `centreline`, `gates`, `timing` | as above: placement, splines, start / splits / finish, respawn, menu maps and height profile |
 | `collision` + its `.glb` | physics ground. Mesh material names are the surface codes listed in `surfaces[]` |
 | `surfaces[]` | `code` -> `acr_physical_material` (an ACR `PM_*` name); `dr2` may be `null`. Any code works (none has to be in `config/surface-map.toml`, which only `stage-ir` reads): physics comes from `collision.meshes[].acr_asset_path`, which must be in DA_PhysMaterialsMappingCommon (else remapped to `--unregistered-ground`); e.g. ACRMapGenerator's `DitchConcrete` (`PM_SurfaceGravelHard`) and `GroundRock` (`PM_SurfaceRock`), drawn by `[textured] ground_look_<code>` (fork extension) |
@@ -393,6 +393,7 @@ ACRMapGenerator): which keys the build reads, which it ignores, and what it expe
 | the file `render/vista.glb` (listed in `render[]` as `kind: "vista"`) | distant terrain ring (`--visuals-vista 1`) | no vista |
 | the file `render/ground_bake/manifest.json` (schema `ground_bake/1`, as in "ground_bake" above; **fork extension** for IRs) | ground colour: one BC1 texture and M_Simple MIC per tile on the collision ground, tile UVs; ground over no tile keeps the `[textured]` terrain material. Any top-down colour source works (ACRMapGenerator: aerial imagery) | `[textured]` terrain material everywhere |
 | the file `render/land_cover/manifest.json` (schema `land_cover/1`, "land_cover" below; **fork extension**) | native ground with `land_cover` on: what grows on the ground, a class per cell, each drawn in its own texture. Not read otherwise | the native ground's default class everywhere (with `land_cover` on: and a warning) |
+| the file `replay/cameras.json` (schema `replay_cameras/1`, "replay cameras" below; **fork extension**) | with the spec's `ReplayCameras`: where the replay's TV cameras stand and from where on the road each is in use | placed by the ground alone (docs/ir-stages.md) |
 | `pacenotes.tokens[]` | co-driver calls, see below | the host pace note table is emptied (no calls) |
 | `objects` | object collision (`config/object-collision.toml`); drawn from `render/objects.glb`, or from a game mesh named in a template's `acr_render` (**fork extension**, below) | none |
 
@@ -428,6 +429,24 @@ areas smaller than a few triangles (a triangle's side is 1.4 m near the road and
 A narrow strip (a hedge) needs a width too, not only an area: the map is read at the triangles' corners, so a strip
 narrower than about one and a half of their sides breaks up or is gone, without a warning. Make it at least 3 m wide near the road and
 8 m far from it, or leave it out. On a real stage, strips 4 m wide kept 31 % of their area, 6 m 64 % and 8 m 80 %.
+
+### replay cameras (fork extension)
+
+`replay/cameras.json` says where the replay's TV cameras stand. `stage-build --replay-cameras 1` (the spec's
+`ReplayCameras`) reads it from the IR folder (`ReplayCameras.cs`); how a camera follows the car and zooms is the builder's.
+
+```json
+{ "schema": "replay_cameras/1", "length_m": 11253.468, "coverage": 0.983, "gaps": [],
+  "cameras": [ { "from_m": 0.0, "at_m": 55.0, "side": "left", "position": [2505.1, 237.2, 1462.3], "seen": 1.0 } ] }
+```
+
+| Field | Meaning |
+|---|---|
+| `cameras[]` | in the order of the road (none: as without the file) |
+| `from_m` | from here on the camera is in use, to the next one's `from_m` or the end of the road (`gates[].distance` scale). The first is 0, each is past the one before |
+| `at_m`, `side` | the point of the road it stands beside (same scale), `left` or `right` of it. The zoom is widest there |
+| `position` | the lens, in IR coordinates (x east, y up, z south, m). At least 2 m from the edges of the road, 60 m at most: `stage-check` fails outside, and so does `stage-build` (exit 5, no container). The edge is measured as `RoadCorridor` does: from the line through `centreline`, to each side as far as the gate's `left` / `right` is from its centre point, from one gate to the next in between. Where a gate's edge point is not abreast of its centre point the road is wider so than its edge points: 2 m from those is not enough |
+| `seen`, `coverage`, `gaps`, `length_m`, `fixed`, `by_hand`, `left_out` | for people and the app, not read: the part of its stretch on which it sees the car, the same for the whole road, the stretches without (`[from, to]`), the road's length; the cameras set by hand in the app (which of them this is, all of them, those left out) |
 
 ### objects.templates.*.acr_render (fork extension)
 

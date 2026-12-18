@@ -19,7 +19,7 @@
    추가 정보, 실행을 누르세요.
 2. **앱을 열고 Settings**(오른쪽 위)에서 폴더를 확인합니다. 스테이지를 게임에 넣기 전에 **빌더 작업 폴더**를
    골라야 하며, **게임과 같은 드라이브**에 있어야 합니다.
-3. **스테이지를 게임에 넣으려면**(7단계 Install) PC에 무료 도구 몇 가지가 더 필요합니다: PowerShell 7,
+3. **스테이지를 게임에 넣으려면**(8단계 Install) PC에 무료 도구 몇 가지가 더 필요합니다: PowerShell 7,
    .NET 10 SDK, Rust, C++ Build Tools. 설치 파일의 마지막 페이지에 각각의 링크가 있고, Install 단계에서 아직
    없는 것을 보여 줍니다.
 
@@ -28,7 +28,7 @@
 
 ## 어떻게 동작하나
 
-프로젝트 하나는 게임 메뉴의 로케이션이고, 그 아래 스테이지들은 지도 위의 Route가 됩니다. 앱은 일곱 단계를 거쳐 게임에 설치하도록 설계되어 있습니다:
+프로젝트 하나는 게임 메뉴의 로케이션이고, 그 아래 스테이지들은 지도 위의 Route가 됩니다. 앱은 여덟 단계를 거쳐 게임에 설치하도록 설계되어 있습니다:
 
 | 단계 | 하는 일 |
 |---|---|
@@ -36,9 +36,10 @@
 | **2. Terrain** | 노면 종류와 모양, 지면, 도로 옆 배수로·벽·암벽, 나무와 건물 |
 | **3. Props** | 가드레일과 펜스, 그리고 랠리 대회에 관련한 아이템들 : 표지판, 테이프, 바리케이드, 마샬과 관중을 안전 규칙에 따라 배치할 수 있습니다 |
 | **4. Pacenotes** | 도로에서 계산한 페이스노트 제안 : 직접 수정하고, 2D나 3D로 직접 달려보면서 확인합니다. |
-| **5. Menu** | 게임 메뉴의 그림과 글 (준비 중) |
-| **6. Build** | 스테이지별 **Stage IR**(데이터로 된 스테이지)을 만듭니다 |
-| **7. Install** | 직접 설치된 Assetto Corsa Rally를 이용해 Stage IR에서 스테이지 모드를 빌드해, 다른 스테이지 모드 옆에 설치합니다 |
+| **5. Cameras** | 리플레이 카메라를 도로 옆, 차가 보이는 곳에 놓습니다: 하나를 옮기거나, 반대편이나 더 높이 두거나, 끄고, 그 카메라로 스테이지를 봅니다 |
+| **6. Menu** | 게임 메뉴의 그림과 글 (준비 중) |
+| **7. Build** | 스테이지별 **Stage IR**(데이터로 된 스테이지)을 만듭니다 |
+| **8. Install** | 직접 설치된 Assetto Corsa Rally를 이용해 Stage IR에서 스테이지 모드를 빌드해, 다른 스테이지 모드 옆에 설치합니다 |
 
 앱이 만드는 산출물에 관한 문서는 [What ACRMG makes](docs/glossary.ko.md#acrmg가-만드는-것)를 살펴보세요. <br/>
 각 단계별 자세한 설명은 [위키의 앱 설명](https://github.com/icq4ever/ACRMapGenerator/wiki/App)(영어)를 살펴보세요.<br/>
@@ -177,7 +178,7 @@ blender --python scripts/blender_view_package.py -- <project>/<stage>/build/pack
 원 저장소의 라이선스 파일과 고지문은 `builder/` 안에 있습니다.
 
 
-앱의 7단계가 아래 명령을 대신 실행합니다. 직접 하려면 Windows, 게임, [.NET 10 SDK](https://dotnet.microsoft.com/),
+앱의 8단계가 아래 명령을 대신 실행합니다. 직접 하려면 Windows, 게임, [.NET 10 SDK](https://dotnet.microsoft.com/),
 [PowerShell 7](https://github.com/PowerShell/PowerShell), [Rust](https://rustup.rs/)(retoc과 매핑 도구용), git이
 필요합니다. 빌더는 게임 파일을 하드 링크로 재사용하므로 작업 폴더(`ACRXS_WORK`)가 **게임과 같은 드라이브**에 있어야
 합니다. (처음 한 번 준비할 것: [builder/docs/ir-stages.md](builder/docs/ir-stages.md#one-time-setup).)

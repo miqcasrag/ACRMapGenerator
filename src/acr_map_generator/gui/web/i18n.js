@@ -9,7 +9,7 @@
 const LANGUAGES = { en: "English", ko: "한국어" };
 // the parts of the app, a file each in every language's folder: a key is in one of them only (its part's prefix), so
 // the parts are translated, and changed, one at a time
-const LOCALE_PARTS = ["app", "map", "route", "terrain", "props", "pacenotes", "menu", "build", "install"];
+const LOCALE_PARTS = ["app", "map", "route", "terrain", "props", "pacenotes", "cameras", "menu", "build", "install"];
 
 // the text of a key in the language chosen ({{name}} filled from opts); before i18next is ready, the key itself
 function t(key, opts) {

@@ -69,6 +69,11 @@ OTHER_MESH_MATERIALS = {
     "terrain": ("GRS+", "PM_SurfaceGrass"),
     "ditch_concrete": ("DitchConcrete", "PM_SurfaceGravelHard"),
     "ditch_gravel": ("DitchGravel", "PM_SurfaceGravelHard"),
+    # ... beside a dirt road (DIRT_DITCHES): drawn in that road's soil (the builder's ground_look_DitchDirt*), drives as gravel
+    "ditch_dirt": ("DitchDirt", "PM_SurfaceGravelHard"),
+    "ditch_dirt_stony": ("DitchDirtStony", "PM_SurfaceGravelHard"),
+    "ditch_dirt_dark": ("DitchDirtDark", "PM_SurfaceGravelHard"),
+    "ditch_dirt_red": ("DitchDirtRed", "PM_SurfaceGravelHard"),
     # an unlined ditch dug in the soil: drawn as bare soil (the builder's ground_look_DitchEarth), drives as the ground
     # beside it (grass: soft)
     "ditch_earth": ("DitchEarth", "PM_SurfaceGrass"),
@@ -87,6 +92,16 @@ OTHER_MESH_MATERIALS = {
 }
 
 
+# A gravel-lined ditch beside a dirt road (the builder's style of its stretch -> the ditch's terrain mesh material,
+# export/roadside.py Plan.verge_look): the soil of the road, not Wales' grey gravel, which stands out beside it
+DIRT_DITCHES = {
+    "gravel_dirt": "ditch_dirt",
+    "gravel_dirt_stony": "ditch_dirt_stony",
+    "gravel_dirt_dark": "ditch_dirt_dark",
+    "gravel_dirt_red": "ditch_dirt_red",
+}
+
+
 def mesh_codes() -> dict[str, str]:
     """Terrain-mesh material -> IR surface code (the default of [export.stage_ir] surfaces)."""
     out = {s.mesh_material: s.code for s in SURFACES.values()}
@@ -102,7 +117,7 @@ def code_materials() -> dict[str, str]:
     return out
 
 
-# The road's looks: the game stage whose road a stretch is drawn with, per surface kind (the ACR menu category: Tarmac,
+# The road's looks: the game stage whose road (or which dirt) a stretch is drawn with, per surface kind (the ACR menu category: Tarmac,
 # Gravel, Snow): the builder's style ([textured.<style>] in builder/config/visuals.toml) and what it looks like. Each
 # surface stretch of a road surface (LOOK_SURFACES) picks one, as a word of its placemark's name ("GravelHard wales")
 # and in the stage file ([route] look, [[route.surfaces]] look); none: its kind's own (ROAD_AUTO). The physics stays the
@@ -117,7 +132,12 @@ ROAD_LOOKS: dict[str, dict[str, tuple[str, str]]] = {
         "Gravel": ("gravel_fine", "Greece (Loutraki): light, loose gravel"),
     },
     "wales": {"Gravel": ("gravel_hard", "Wales (Hafren): dark, wet gravel")},
-    "elatia": {"Gravel": ("gravel_elatia", "Elatia: light, dry gravel")},
+    "elatia": {"Gravel": ("gravel_elatia", "Greece (Elatia): light, dry gravel")},
+    # dirt roads: none of the game's stages has one; the builder puts the game's soils on a gravel road (RoadSoil.cs)
+    "dirt": {"Gravel": ("gravel_dirt", "Dirt: light, packed soil")},
+    "dirt_stony": {"Gravel": ("gravel_dirt_stony", "Stony dirt: soil mixed with small stones")},
+    "dirt_dark": {"Gravel": ("gravel_dirt_dark", "Dark dirt: brown forest road")},
+    "dirt_red": {"Gravel": ("gravel_dirt_red", "Red dirt: red-brown clay")},
     "vargasen": {"Snow": ("snow_vargasen", "Sweden (Vargåsen): packed snow and ice")},
 }
 ROAD_AUTO = {  # the builder's own road per surface kind (no look chosen)
