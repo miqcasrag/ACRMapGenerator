@@ -63,6 +63,9 @@ the build you installed apply to it and to the stages made with it.
   LICENSE-APACHE). These terms add a condition to the use of the official builds; they do not restrict the code
   licences.
 
+- **The name "ACR Map Generator" and its logo** are not covered by the code licences. A modified version you
+  distribute must use a different name, and may say it is based on ACR Map Generator.
+
 - **The software and data it uses** keep their own licences (THIRD_PARTY_NOTICES.md).
 
 - **The source data's attribution** (LiDAR, aerial imagery, OpenStreetMap) is required by the data's own licences,

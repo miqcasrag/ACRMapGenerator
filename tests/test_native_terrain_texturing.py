@@ -246,9 +246,9 @@ def test_a_spec_matches_the_value_it_was_made_from():
 
 
 def test_install_passes_it_to_the_spec():
-    args = install.spec_args(Path("ir"), "PerafortSS1", {}, out_dir=Path("specs"), native="seed=1;tile_scale=1")
+    args = install.spec_args(Path("ir"), "AcrMgPerafortSS1", {}, out_dir=Path("specs"), native="seed=1;tile_scale=1")
     assert args[args.index("-NativeGround") + 1] == "seed=1;tile_scale=1"
-    assert "-NativeGround" not in install.spec_args(Path("ir"), "PerafortSS1", {}, out_dir=Path("specs"))
+    assert "-NativeGround" not in install.spec_args(Path("ir"), "AcrMgPerafortSS1", {}, out_dir=Path("specs"))
 
 
 @pytest.fixture
@@ -271,18 +271,18 @@ def _installed(root: Path, native: dict | None) -> None:
     (ir / "stage.json").write_text("{}", encoding="utf-8")
     os.utime(ir / "stage.json", (now - 100, now - 100))
     work, mods = root / "work", install.mods_dir(root / "game")
-    spec = {"Id": "PerafortSS1", "IrDir": str(ir), "Location": {"Row": "Perafort"}, "Sky": {"Latitude": 41.3}}
+    spec = {"Id": "AcrMgPerafortSS1", "IrDir": str(ir), "Location": {"Row": "AcrMgPerafort"}, "Sky": {"Latitude": 41.3}}
     if native:
         spec["NativeGround"] = native
-    f = install.specs_dir(work) / "perafortss1.json"
+    f = install.specs_dir(work) / "acrmgperafortss1.json"
     f.write_text(json.dumps(spec), encoding="utf-8")
     os.utime(f, (now - 60, now - 60))
     for folder in (install.dist_dir(work), mods):
-        c = install.container("PerafortSS1", folder)
+        c = install.container("AcrMgPerafortSS1", folder)
         c.write_bytes(b"")
         os.utime(c, (now - 50, now - 50))
     install.state_path(work).parent.mkdir(parents=True, exist_ok=True)
-    install.state_path(work).write_text(json.dumps({"ids": ["PerafortSS1"]}), encoding="utf-8")
+    install.state_path(work).write_text(json.dumps({"ids": ["AcrMgPerafortSS1"]}), encoding="utf-8")
 
 
 @pytest.mark.parametrize(
@@ -300,7 +300,7 @@ def _installed(root: Path, native: dict | None) -> None:
 def test_a_stage_installed_with_another_ground_is_out_of_date(builder, monkeypatch, installed, now, why):
     _installed(builder, ng.spec_entry(ng.builder_value(installed)) if installed else None)
     monkeypatch.setattr(ng, "stage_value", lambda sid: ng.builder_value(now))
-    row = install.stage_states([("SS1", "perafort_ss1")], "perafort", {"location_row": "Perafort"})["SS1"]
+    row = install.stage_states([("SS1", "perafort_ss1")], "perafort", {"location_row": "AcrMgPerafort"})["SS1"]
     assert (why in row.get("why", [])) if why else "the ground's look changed" not in row.get("why", [])
 
 

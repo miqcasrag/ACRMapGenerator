@@ -102,7 +102,9 @@ The building happens on the player's PC, because it needs the player's own copy 
 ([icq4ever/acr-extrastages](https://github.com/icq4ever/acr-extrastages), included here as a git subtree) adds an IR
 mode for IRs from other producers. A stage spec with `IrDir` is built without the DR2-only options, and
 `scripts/gen-ir-spec.ps1` writes that spec from the IR's `stage.json`. `-Id` is the ACR row/package name: letters
-and digits, starting with a letter (e.g. `AmgMurNoc01`). Stages from this producer go under `/Game/AcrMg` in
+and digits, starting with a letter. ACRMG starts every stage id and location row with `AcrMg` (e.g. `AcrMgCorsicaSS8`
+in the location `AcrMgCorsica`), because a row name is a table's key and another stage tool's row of the same name
+would clash with ours (#433). Stages from this producer go under `/Game/AcrMg` in
 `zz_acrmg_*` containers, and install stacks their menu tables on top of other installed stage mods. Setup, options
 and install: [builder/docs/ir-stages.md](../builder/docs/ir-stages.md), [builder/docs/other-mods.md](../builder/docs/other-mods.md).
 

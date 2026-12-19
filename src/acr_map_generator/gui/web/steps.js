@@ -32,7 +32,10 @@ function setStep(n) {
   if (n === STEP.build) build.enter();
   if (n === STEP.notes) notes.enter();
   if (n === STEP.replay) replay.enter();
-  if (n === STEP.install) inst.enter();
+  if (n === STEP.install) {
+    inst.enter();
+    askOldNamed();
+  }
   if (across) terrain.switchPart();
   else if (onTerrainStep(n)) terrain.enter();
   terrain.applyScenery(); // the trees and buildings stay on the map from Terrain to Cameras and in Build

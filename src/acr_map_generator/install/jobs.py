@@ -316,14 +316,36 @@ def _recorded(ir: Path, acr: str, work: Path, command: list[str]) -> Callable[[]
     return start
 
 
+OLD_NAMED = "stages installed before their names started with AcrMg: take them out first (asked when the app starts)"
+
+
+def remove_ids(work: Path, ids: set[str], log: Callable[[str], None]) -> None:
+    """These stages' files of the app's own (ACR ids, lowercase): their spec, the record of what they were built from
+    and their container with its credits. Only zz_acrmg_s_<id>_P.* in dist: the install then takes them out of ~mods."""
+    for a in sorted(ids):
+        for f in [
+            folders.specs_dir(work) / f"{a}.json",
+            folders.content_dir(work) / f"{a}.json",
+            folders.content_dir(work) / f"{a}.pending.json",
+            *folders.dist_dir(work).glob(f"{folders.PREFIX}_s_{a}_P.*"),
+        ]:
+            if f.is_file():
+                f.unlink()
+                log(f"  removed {f}")
+
+
 def install_job(stages: list[tuple[str, Path, str]], options: dict, log: Callable[[str], None]) -> InstallJob:
     """Spec and container of each stage (stage id, its Stage IR, its ACR id), then the install of every spec there is.
     The spec is written to pending_dir and goes to specs_dir once its container is built (keep_spec). Raises when
-    something it needs is missing."""
+    something it needs is missing, and while stages built before the AcrMg prefix are there (status.old_named): the
+    install would put them in the game again."""
     missing = needs.ready(needs.requirements())
     if missing:
         raise RuntimeError(missing)
     game, work, found = _setup()
+    old = status.old_named(work)
+    if old:
+        raise RuntimeError(f"{OLD_NAMED}: {', '.join(old)}")
     taken = clash(stages, work)
     if taken:
         raise RuntimeError(taken)
@@ -366,8 +388,8 @@ def install_job(stages: list[tuple[str, Path, str]], options: dict, log: Callabl
 
 
 def uninstall_job(acr_ids: list[str], log: Callable[[str], None]) -> InstallJob:
-    """Take these stages out: their specs and containers go, then the other stages are installed again (none left:
-    the registry goes too)."""
+    """Take these stages out: the other stages are installed again (none left: the registry goes too), then these
+    stages' specs and containers go. In that order, so a failed install leaves them listed, to take out again."""
     if needs.game_running():
         raise RuntimeError("Assetto Corsa Rally is running: close it first")
     game, work, found = _setup()
@@ -377,19 +399,10 @@ def uninstall_job(acr_ids: list[str], log: Callable[[str], None]) -> InstallJob:
         raise RuntimeError(gone)
 
     def remove() -> None:
-        for a in sorted(drop):
-            for f in [
-                folders.specs_dir(work) / f"{a}.json",
-                folders.content_dir(work) / f"{a}.json",
-                *folders.dist_dir(work).glob(f"{folders.PREFIX}_s_{a}_P.*"),
-            ]:
-                if f.is_file():
-                    f.unlink()
-                    log(f"  removed {f}")
+        remove_ids(work, drop, log)
 
     rest = [f for f in status.installed_with(work, log) if f.stem.lower() not in drop]
     steps = [
-        (None, "remove", remove),
         (
             None,
             "install" if rest else "uninstall",
@@ -397,6 +410,7 @@ def uninstall_job(acr_ids: list[str], log: Callable[[str], None]) -> InstallJob:
             if rest
             else pwsh("scripts/install-ir-stages.ps1", "-Prefix", folders.PREFIX, "-Uninstall"),
         ),
+        (None, "remove", remove),
     ]
     return InstallJob("uninstall", steps, env=environment(game, work, found), cwd=folders.BUILDER, log=log)
 

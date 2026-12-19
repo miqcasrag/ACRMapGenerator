@@ -124,5 +124,14 @@
   "install.failed.kept": "게임에는 전에 설치한 것이 그대로 있습니다.",
   "install.failed.notIn": "게임에는 들어가지 않았습니다.",
   "install.narrow": "출발점의 도로 폭이 {{width}} m입니다: 4.5 m보다 좁으면 게임이 스테이지를 시작하지 못할 수 있습니다. 경로(W)에서 넓히거나 출발점을 옮긴 뒤 업데이트하세요.",
-  "install.narrow.confirm": "출발점의 도로 폭이 4.5 m보다 좁습니다:\n{{lines}}\n\n게임이 이 스테이지들을 시작하지 못할 수 있습니다. 그래도 설치할까요?"
+  "install.narrow.confirm": "출발점의 도로 폭이 4.5 m보다 좁습니다:\n{{lines}}\n\n게임이 이 스테이지들을 시작하지 못할 수 있습니다. 그래도 설치할까요?",
+  "install.on.heading": "옛 이름으로 설치된 스테이지",
+  "install.on.what_other": "스테이지 {{count}}개가 옛 이름으로 게임에 있습니다: {{stages}}.",
+  "install.on.help": "게임 표의 스테이지 이름이 이제 AcrMg로 시작해서 다른 스테이지 모드와 부딪히지 않습니다. 옛 스테이지는 게임에서 빼고, 다른 스테이지는 그대로 둡니다. 그 뒤 8 · 설치에서 프로젝트마다 스테이지를 다시 설치하세요: 개인 기록은 새로 시작됩니다. 옛 스테이지를 빼기 전에는 아무것도 설치되지 않습니다.",
+  "install.on.closeGame": "먼저 Assetto Corsa Rally를 닫으세요.",
+  "install.on.removing": "빼는 중…",
+  "install.on.failed": "빼지 못했습니다: {{error}}",
+  "install.on.done": "옛 스테이지를 게임에서 뺐습니다: 프로젝트마다 스테이지를 다시 설치하세요(8 · 설치).",
+  "install.on.later": "나중에",
+  "install.on.go": "빼기"
 }

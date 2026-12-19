@@ -1212,6 +1212,30 @@ class Api:
         self._install = install.uninstall_job(ids, log=self._log()).start()
         return self._install.snapshot()
 
+    def old_named_stages(self) -> dict | None:
+        """The stages the app installed before every id started with AcrMg (install.old_named), asked about when the
+        app starts: {"ids": their ACR ids}. None when there are none: nothing is installed again until they are out."""
+        from .. import install
+
+        try:
+            ids = install.old_named()
+        except Exception:  # noqa: BLE001 - a work folder that cannot be read: the install says why
+            return None
+        return {"ids": ids} if ids else None
+
+    @_safe
+    def remove_old_named(self) -> dict:
+        """Take every stage installed before the AcrMg prefix out of the game (install.old_named), in one uninstall:
+        the other stages stay installed. Each project installs its own again under the new names."""
+        from .. import install
+
+        self._busy()
+        ids = install.old_named()
+        if not ids:
+            raise RuntimeError("no stage installed before the AcrMg names")
+        self._install = install.uninstall_job(ids, log=self._log()).start()
+        return self._install.snapshot()
+
     @_safe
     def install_check(self) -> dict:
         """Whether the install is still current: the other stage mods it stacked on unchanged (exit code 3: not)."""

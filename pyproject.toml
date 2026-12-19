@@ -1,6 +1,6 @@
 [project]
 name = "acr-map-generator"
-version = "0.10.0"
+version = "0.10.1"
 description = "Build Assetto Corsa Rally stages from open LiDAR and OpenStreetMap data (Stage IR for acr-extrastages)"
 readme = "README.md"
 authors = [

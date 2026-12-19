@@ -113,7 +113,8 @@ src/acr_map_generator/
                    builder's work folder, ~mods), stage_spec.py (a stage's ACR id, sky, weather, road look, the spec's
                    arguments), needs.py (what the builder needs), status.py (what is installed; out of date when its
                    Stage IR's content is not the one built, or the builder's is not, acr/install/ir-content/; lost when
-                   its Stage IR is gone),
+                   its Stage IR is gone; old_named: built before the AcrMg prefix, taken out before anything is
+                   installed again),
                    jobs.py (InstallJob: the builder's scripts one after the other; a failed one says why, from the
                    builder's FAIL lines or its error: failure_reasons)
   job.py           Job, the background job BuildJob and InstallJob share (state, step, cancel, snapshot)

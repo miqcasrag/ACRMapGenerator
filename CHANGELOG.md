@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-19
+
+> [!WARNING]
+> **Your installed stages are taken out of the game, and you install them again.** Their names in the game's tables
+> now start with `AcrMg` (#433), because the old ones can clash with other stage mods. When the app starts, it asks to
+> take the old ones out; nothing is installed until they are out. Then install each project's stages again in
+> 8 · Install. Your personal records and times on them start fresh.
+
 ### Added
 
 - **Install on Linux** (7 · Install), with the game through Steam's Proton: the builder runs natively, with
@@ -18,6 +26,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Windows nothing changes.
 - **The stage's own start in the game's menu** (6 · Menu, #412): its latitude and longitude where the timing starts,
   instead of a place in Wales on every stage. Install again to see it.
+- **The project's name in the licence notes** (README, TERMS.md, docs/licensing.md): the code licences don't cover
+  the name "ACR Map Generator" or its logo, so a modified version you distribute uses a different name.
+
+### Changed
+
+- **The stages' names in the game's tables start with `AcrMg`** (#433): the stage `AcrMgCorsicaSS8`, its location
+  `AcrMgCorsica`. A row name is a table's key, so a stage or location of another stage tool (or the game's own) with
+  the same name clashed with ours. Stages installed before keep the old names, so when the app starts (and when
+  8 · Install opens) it asks to take them all out of the game at once, every project's; the other stages stay
+  installed. Nothing is installed until they are out: the install would put them back beside the new ones. Then each
+  project installs its stages again; the Stage IRs need no new build. Personal records and times on those stages start
+  fresh, because the game keeps them by the stage's name. A project named like one of the game's locations (e.g.
+  "Wales") now has a location of its own beside the game's.
 
 ### Fixed
 

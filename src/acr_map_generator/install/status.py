@@ -152,6 +152,29 @@ def installed_with(work: Path, log: Callable[[str], None]) -> list[Path]:
     return out
 
 
+def old_named(work: Path | None = None) -> list[str]:
+    """The ACR ids of the stages the app built before every id started with AcrMg (folders.ROW_PREFIX; 0.10.0 and
+    before): specs in specs_dir of the app's own (their Level under /Game/AcrMg/, folders.CONTENT_ROOT) whose Id or
+    location row does not (an old Id may start with AcrMg by chance: location "acr", stage "mg_x"). Their rows can clash with another stage tool's, and every install would put them in the game again beside the
+    new ones, so they are taken out before anything is installed (#433). A spec that does not load, or that is not of
+    the app's (written by hand with the builder), is not one."""
+    work = work or folders.work_dir()
+    if work is None or not folders.specs_dir(work).is_dir():
+        return []
+    old = []
+    for f in sorted(folders.specs_dir(work).glob("*.json")):
+        try:
+            spec = json.loads(f.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError):
+            continue
+        acr, level = str(spec.get("Id") or ""), str(spec.get("Level") or "")
+        row = str((spec.get("Location") or {}).get("Row") or "")
+        ours = acr and level.startswith(f"/Game/{folders.CONTENT_ROOT}/")
+        if ours and not (acr.startswith(folders.ROW_PREFIX) and row.startswith(folders.ROW_PREFIX)):
+            old.append(acr)
+    return old
+
+
 def lost_stages(work: Path | None = None, keep: set[str] = frozenset()) -> list[dict]:
     """The stages installed whose Stage IR is gone (the stage or its project deleted or moved): {id, ir}, its ACR id and
     where its Stage IR was. `keep`: the ACR ids (lowercase) not looked at."""

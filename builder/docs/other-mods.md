@@ -32,6 +32,21 @@ during conversion). The game tolerates it, but our build repairs such imports fr
 
 The game then reads our tables, which hold everyone's stages. Other mods' files are only read, never changed.
 
+## Row names
+
+A row's name is the table's key, so it is unique in a table, across every mod that stacks on it:
+
+- a stage (`DT_Tracks`, `DT_Levels`) or variant row whose name is already there stops our install ("row ... already
+  exists in vanilla DT", the stacked tables counting as vanilla there); ACR Stage Manager skips such a row, so one of the
+  two stages is not listed;
+- a location row that is already there is not added again: the stage joins that location (the game's own, or another
+  mod's).
+
+The player's personal records are kept by the variant's row name (and the car), so a stage that took another's name
+would also show that stage's times. ACRMG starts every stage id and location row with `AcrMg` (`AcrMgCorsicaSS8`,
+`AcrMgCorsicaSS8FullForward`, `AcrMgCorsica`); give your own a start of your tool's own too. Discussed with other
+stage tools in [acr-stage-manager#1](https://github.com/ElCortoMaltess/acr-stage-manager/issues/1).
+
 ## The one rule: whoever installs last must include everyone
 
 Our tables are a copy taken at install time. So:

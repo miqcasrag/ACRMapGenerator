@@ -26,6 +26,78 @@ async function askOldProjects() {
   }
 }
 
+// stages installed before every stage's name in the game's tables started with AcrMg (#433): their rows can clash with
+// another stage tool's, and an install would put them back beside the new ones, so nothing is installed until they are
+// out. Asked when the app starts and when 8 · Install opens; Later (or Esc) asks again then.
+let askingOldNamed = false; // asked now, or about to be: not asked twice at once
+async function askOldNamed() {
+  if (askingOldNamed) return;
+  askingOldNamed = true;
+  try {
+    await askOldNamedOnce();
+  } finally {
+    askingOldNamed = false;
+  }
+}
+
+async function askOldNamedOnce() {
+  const d = $("old-named-dialog");
+  const o = await api("old_named_stages");
+  if (!o) return;
+  const go = $("on-go");
+  const note = (key, opts) => ($("on-state").textContent = key ? t(key, opts) : "");
+  const what = () => ($("on-what").textContent = t("install.on.what", { count: o.ids.length, stages: o.ids.join(", ") }));
+  what();
+  onLanguage(() => d.open && what());
+  let busy = false;
+  let wasRunning = null; // the note changes with the game only: a failure's stays
+  const game = async () => {
+    if (busy) return;
+    const running = await api("game_running");
+    if (busy) return;
+    go.disabled = running;
+    if (running !== wasRunning) note(running ? "install.on.closeGame" : "");
+    wasRunning = running;
+  };
+  await game();
+  const timer = setInterval(game, 2000);
+  const later = d.querySelector('button[value="later"]');
+  const stay = (e) => busy && e.preventDefault(); // not closed (Esc) while they are taken out: it says how it ended
+  d.addEventListener("cancel", stay);
+  go.onclick = async () => {
+    busy = true;
+    go.disabled = later.disabled = true;
+    note("install.on.removing");
+    try {
+      let snap = await api("remove_old_named");
+      while (snap && snap.running) {
+        await new Promise((r) => setTimeout(r, 1000));
+        snap = await api("install_status");
+      }
+      if (snap && snap.state === "done") {
+        busy = false;
+        later.disabled = false;
+        d.close("done");
+        setStatus(t("install.on.done"));
+        if (state.stepNo === STEP.install) inst.refresh();
+        return;
+      }
+      note("install.on.failed", { error: (snap && snap.error) || "?" });
+    } catch (e) {
+      note("install.on.failed", { error: e.message });
+    }
+    busy = false;
+    go.disabled = later.disabled = false;
+  };
+  d.returnValue = "";
+  await new Promise((done) => {
+    d.addEventListener("close", done, { once: true });
+    d.showModal();
+  });
+  clearInterval(timer);
+  d.removeEventListener("cancel", stay);
+}
+
 window.addEventListener("pywebviewready", async () => {
   addBackgrounds();
   state.info = await api("info");
@@ -213,6 +285,7 @@ window.addEventListener("pywebviewready", async () => {
     renderWeather();
   });
   await askOldProjects(); // before a project is opened: it may be one of them
+  await askOldNamed();
   if (state.info.initial_file) {
     try {
       setStatus(t("map.opening", { name: state.info.initial_file.split(/[\/]/).pop() }));

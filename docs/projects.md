@@ -156,7 +156,8 @@ The four, in plain words: [glossary.md](glossary.md#what-acrmg-makes).
 
 The location's name (e.g. "La Fauge") is the project's, and the project folder's name is that name as an id
 (`la_fauge`). Write it without the country: the country is the project file's `country`, shown by its flag in
-the game's menu.
+the game's menu. A name the game already has for a location of its own (e.g. "Wales") is a location of the project's,
+beside the game's: the menu then shows the name twice, so give the project a name of its own (e.g. "Wales Forest").
 
 A stage's place (Route) can be typed, or picked from **Suggest**: the villages at its start and finish, from
 OpenStreetMap, as "Start – Finish" or either one.

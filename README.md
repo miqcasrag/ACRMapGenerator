@@ -195,7 +195,7 @@ $env:ACR_GAME_DIR = '<ACR dir>'
 $env:ACRXS_WORK   = '<folder on the game drive>'
 $env:ACR_USMAP    = "$env:ACRXS_WORK\mappings\<build>.usmap"
 cd builder
-pwsh -File scripts\gen-ir-spec.ps1 -Ir <project>\<stage>\stage_ir\<id> -Id <AcrId> -ContentRoot AcrMg   # spec from the IR
+pwsh -File scripts\gen-ir-spec.ps1 -Ir <project>\<stage>\stage_ir\<id> -Id AcrMg<Name> -LocationRow AcrMg<Location> -ContentRoot AcrMg   # spec from the IR
 pwsh -File mods\additive\build.ps1 -Stages $env:ACRXS_WORK\acr\specs-ir -Prefix zz_acrmg -Verify      # build
 pwsh -File scripts\install-ir-stages.ps1 -Prefix zz_acrmg                                             # install (game closed)
 pwsh -File scripts\install-ir-stages.ps1 -Prefix zz_acrmg -Check                                      # still current?
@@ -207,6 +207,9 @@ no `.exe`), the work folder on the same file system as the game's Steam library.
 through Steam and reads its memory like a debugger would: when `kernel.yama.ptrace_scope` is above 0 (Ubuntu, Arch),
 allow it for that one step with `sudo sysctl kernel.yama.ptrace_scope=0` (back to the default at the next reboot). The
 menu logos are drawn with Pillow there (`builder/scripts/location_logos.py`), as System.Drawing is Windows-only.
+
+Start the stage id and the location row with `AcrMg`, as the app does: the app takes a spec under `/Game/AcrMg`
+without it for one of its own stages from before the prefix, and asks to take it out (#433).
 
 Stages from this tool are packed as `zz_acrmg_*` under `/Game/AcrMg`. Menu name, location, country flag, surface,
 length, logo and the route/elevation images come from the IR's `stage.json`. Install stacks ACRMG's menu tables on
@@ -244,5 +247,6 @@ folder, never in the repository ([docs/menu-images.md](docs/menu-images.md)).
 - Code and docs: MIT OR Apache-2.0, at your option ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE)).
 - `builder/`: ACR Extra Stages (cherrymcgerry), MIT OR Apache-2.0, under its own licence files in `builder/`.
 - Stage definitions (project files, stage files and routes, `examples/`): [CC BY-SA 4.0](locations/LICENSE).
+- The name "ACR Map Generator" and its logo: not covered by the code licences. A modified version you distribute must use a different name, and may say it is based on ACR Map Generator.
 - Official builds (the installer): free to use, under the [terms of use](TERMS.md); a stage distributed in any form must credit the tool; selling needs permission first.
 - Stages built with this tool also carry their source data licences. See [docs/licensing.md](docs/licensing.md). Following them, and the game's terms, is the responsibility of whoever distributes a stage ([terms of use](TERMS.md#your-responsibility)).

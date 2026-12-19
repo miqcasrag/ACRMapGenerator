@@ -10,6 +10,7 @@ What applies to this repository and to stages built with it. This is a summary, 
 | Stage definitions (stage and project files, `examples/*/*.acrmg`, `examples/*/*/*.toml`) | CC BY-SA 4.0 ([locations/LICENSE](../locations/LICENSE)) |
 | Example routes (`examples/*/*.kml`, `examples/*/*/*.route.geojson`) | ODbL 1.0: they follow OpenStreetMap roads ("© OpenStreetMap contributors") |
 | Documentation (`docs/`, README) | MIT OR Apache-2.0, like the code |
+| The name "ACR Map Generator" and its logo | not covered by the code licences: a modified version you distribute uses a different name, and may say it is based on ACR Map Generator |
 | Official builds (the installer on the releases page) | the code licences, plus the [terms of use](../TERMS.md): a stage distributed in any form must credit the tool; selling needs permission first |
 
 The licence of a program does not cover what it produces. Stages built with this tool carry the obligations of

@@ -44,10 +44,12 @@ $env:ACRXS_CONTENT_ROOT = 'AcrMg'
 ## 1. Spec from the IR
 
 ```powershell
-pwsh -File scripts\gen-ir-spec.ps1 -Ir <IR folder> -Id AmgMurNoc01
+pwsh -File scripts\gen-ir-spec.ps1 -Ir <IR folder> -Id AcrMgCorsicaSS8 -LocationRow AcrMgCorsica
 ```
 
-Writes `work\acr\specs-ir\<id>.json`. `-Id` is the stage's row and package name (letters and digits). Everything else
+Writes `work\acr\specs-ir\<id>.json`. `-Id` is the stage's row and package name (letters and digits). Start it, and the location row, with a name of your
+tool's own (ACRMG: `AcrMg`): a row name is a table's key, so another stage mod's row of the same name clashes with yours
+(see [other-mods.md](other-mods.md#row-names)). Everything else
 comes from `stage.json` and can be overridden:
 
 | option | default |
@@ -70,7 +72,8 @@ comes from `stage.json` and can be overridden:
 | `-ReplayCameras` | the replay's TV cameras beside this road (spec `ReplayCameras`; ACRMG always passes it); default: Hafren's, left beside Hafren's road |
 | `-NoMenuImages` | keep the template's track map / route map / height profile |
 
-Stages of the same location share its row: give them the same location name (or `-LocationRow`).
+Stages of the same location share its row: give them the same location name (or `-LocationRow`). A row that is
+already in the game's table (e.g. `Wales`) is not added again: the stage joins that location.
 
 ## 2. Build
 

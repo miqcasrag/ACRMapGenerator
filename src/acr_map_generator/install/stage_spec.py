@@ -23,12 +23,19 @@ def _pascal(text: str) -> str:
 
 
 def acr_id(location_id: str, stage_id: str) -> str:
-    """The stage's ACR row and package name: the location's and the stage's names in PascalCase, a stage named like a
-    special stage in capitals ("perafort", "perafort_ss1" -> PerafortSS1). Letters and digits, starting with a letter."""
+    """The stage's ACR row and package name: AcrMg (folders.ROW_PREFIX), then the location's and the stage's names in
+    PascalCase, a stage named like a special stage in capitals ("perafort", "perafort_ss1" -> AcrMgPerafortSS1)."""
     rest = stage_id[len(location_id) + 1 :] if stage_id.startswith(location_id + "_") else stage_id
     tail = rest.upper() if re.fullmatch(r"[A-Za-z]{1,4}\d+", rest) else _pascal(rest)
-    out = _pascal(location_id) + tail
-    return out if out[:1].isalpha() else "Amg" + out
+    return folders.ROW_PREFIX + _pascal(location_id) + tail
+
+
+def location_row(location: dict) -> str:
+    """The location's row in the game's menu tables: AcrMg and its menu name in PascalCase ("Corsica" ->
+    AcrMgCorsica); "" when the name has no letter or digit to keep, so gen-ir-spec.ps1 stops rather than every such
+    project sharing one row."""
+    name = _pascal(menu_name(location))
+    return folders.ROW_PREFIX + name if name else ""
 
 
 def menu_name(location: dict) -> str:
@@ -41,7 +48,7 @@ def spec_options(location: dict) -> dict:
     of the sky's sun, sky_time_zone) and the game region whose weather its stages draw from (weather.region: its
     [location] weather, else by its climate)."""
     return {
-        "location_row": _pascal(menu_name(location)),
+        "location_row": location_row(location),
         "country": (location.get("country") or "").upper(),
         "weather": weather.region(location),
         "edge_posts": bool(location.get("edge_posts")),  # the project file's [install] edge_posts

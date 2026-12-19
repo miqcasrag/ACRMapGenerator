@@ -10,6 +10,9 @@ from ..core import paths
 
 PREFIX = "zz_acrmg"  # the containers' file prefix: only <PREFIX>_* files in ~mods are written or removed
 CONTENT_ROOT = "AcrMg"  # the stages' packages: /Game/AcrMg/Stages/<id>/
+# the start of every stage id and location row in the game's menu tables: a row name is a table's key, so a stage or
+# location of another stage tool (or the game's own) with the same name would clash with ours (issue #433)
+ROW_PREFIX = CONTENT_ROOT
 BUILDER = paths.INSTALL_DIR / "builder"
 
 

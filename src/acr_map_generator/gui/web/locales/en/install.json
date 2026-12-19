@@ -127,5 +127,15 @@
   "install.failed.kept": "The game still has the one installed before.",
   "install.failed.notIn": "Nothing of it went into the game.",
   "install.narrow": "The road at the start is {{width}} m wide: under 4.5 m the game may not start the stage. Widen it in Route (W) or move the start, then Update.",
-  "install.narrow.confirm": "The road at the start is narrower than 4.5 m:\n{{lines}}\n\nThe game may not start these stages. Install anyway?"
+  "install.narrow.confirm": "The road at the start is narrower than 4.5 m:\n{{lines}}\n\nThe game may not start these stages. Install anyway?",
+  "install.on.heading": "Stages installed under their old names",
+  "install.on.what_one": "{{count}} stage is in the game under its old name: {{stages}}.",
+  "install.on.what_other": "{{count}} stages are in the game under their old names: {{stages}}.",
+  "install.on.help": "The stages' names in the game's tables now start with AcrMg, so they no longer clash with other stage mods. The old ones are taken out of the game; the other stages stay installed. Then install each project's stages again in 8 · Install: their personal records start fresh. Nothing is installed until the old ones are out.",
+  "install.on.closeGame": "Close Assetto Corsa Rally first.",
+  "install.on.removing": "Taking them out…",
+  "install.on.failed": "Not taken out: {{error}}",
+  "install.on.done": "The old stages are out of the game: install each project's stages again (8 · Install).",
+  "install.on.later": "Later",
+  "install.on.go": "Take them out"
 }

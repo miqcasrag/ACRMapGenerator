@@ -232,5 +232,6 @@ Thiérache 등)의 메뉴 표 위에 ACRMG의 표를 쌓습니다. 다른 스테
 - 코드와 문서: MIT 또는 Apache-2.0 중 선택 ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE))
 - `builder/`: ACR Extra Stages (cherrymcgerry), MIT 또는 Apache-2.0, `builder/` 안의 자체 라이선스 파일을 따름
 - 스테이지 정의(프로젝트 파일, 스테이지 파일과 경로, `examples/`): [CC BY-SA 4.0](locations/LICENSE)
+- "ACR Map Generator"라는 이름과 로고: 코드 라이선스에 포함되지 않습니다. 수정한 버전을 배포할 때는 다른 이름을 써야 하며, ACR Map Generator를 바탕으로 했다고 밝히는 것은 괜찮습니다.
 - 공식 배포판(설치 파일): 무료로 자유롭게 사용, [사용 조건](TERMS.md) 적용. 어떤 형태로 배포하든 도구 표기는 필수이고, 판매는 먼저 문의해 허락을 받아야 합니다.
 - 이 도구로 만든 스테이지에는 원본 데이터의 라이선스도 함께 적용됩니다. [docs/licensing.md](docs/licensing.md)를 참고하세요. 이 라이선스와 게임 약관을 지키는 것은 스테이지를 배포하는 사람의 책임입니다 ([사용 조건](TERMS.md#your-responsibility)).
