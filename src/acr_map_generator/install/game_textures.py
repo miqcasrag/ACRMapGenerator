@@ -66,7 +66,7 @@ reading = threading.Lock()  # one reading at a time in this app
 READ_S = 240  # for a BATCH of files
 BATCH = 50
 TOOL = "acr-textures"
-OODLE = "oodle-data-shared.dll" if sys.platform == "win32" else "liboodle-data-shared.so"
+OODLE = "oodle-data-shared.dll" if sys.platform == "win32" else "liboo2core_9_lin64.so"
 BUILD_S = (
     240  # the tool's build from the source tree: its NuGet packages are there already, as an install needs the same
 )

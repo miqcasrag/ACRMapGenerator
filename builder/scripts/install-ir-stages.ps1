@@ -33,10 +33,12 @@ param(
     [switch]$Copy
 )
 $ErrorActionPreference = 'Stop'
+# the tools' ending: the Windows package's and dotnet publish's on Windows are .exe files; on Linux there is none
+$Exe = if ($IsWindows) { '.exe' } else { '' }
 $root = Split-Path $PSScriptRoot
 $workRoot = if ($env:ACRXS_WORK) { $env:ACRXS_WORK } else { Join-Path $root 'work' }   # ACRXS_WORK: work folder elsewhere (on the game's drive)
 if ($Prefix -notmatch '^[a-z][a-z0-9_]*$') { throw "-Prefix must be lowercase letters, digits and _: $Prefix" }
-if (-not $Retoc) { $Retoc = Join-Path $workRoot 'bin\bin\retoc.exe' }
+if (-not $Retoc) { $Retoc = Join-Path $workRoot "bin/bin/retoc$Exe" }
 if (-not (Test-Path $Retoc)) { throw "retoc not found at $Retoc" }
 if (-not $Stages) { $Stages = @(Join-Path $workRoot 'acr\specs-ir') }
 $Stages = @($Stages | % { $_ -split ',' } | ? { $_ })
@@ -48,7 +50,7 @@ $mods = if ($DryRun) { Join-Path $installDir 'dry-run-mods' } else { Join-Path $
 $statePath = Join-Path $installDir 'state.json'
 $work = Join-Path $workRoot 'acr\additive'
 $dist = Join-Path $work 'dist'
-$tool = Join-Path $workRoot 'bin\acr-additive\acr-additive.exe'
+$tool = Join-Path $workRoot "bin/acr-additive/acr-additive$Exe"
 New-Item -ItemType Directory -Force $installDir | Out-Null
 
 function Run([string]$exe) {
@@ -223,7 +225,7 @@ if ($Uninstall) {
 # ---------------------------------------------------------------- install
 Assert-GameClosed
 if (-not $env:ACR_USMAP -and -not (Test-Path 'C:\Dumper-7\5.6.1-0+UE5-acr\Mappings\5.6.1-0+UE5-acr.usmap')) {
-    $usmap = & (Join-Path $workRoot 'bin\bin\acr-mappings.exe') path --game $Game 2>$null
+    $usmap = & (Join-Path $workRoot "bin/bin/acr-mappings$Exe") path --game $Game 2>$null
     if ($LASTEXITCODE -eq 0 -and $usmap) { $env:ACR_USMAP = ($usmap | Select-Object -Last 1).Trim() }
 }
 $env:ACR_GAME_DIR = $Game
@@ -246,8 +248,14 @@ $vanillaLegacy = Join-Path $work 'legacy'
 if (-not (Test-Path (Join-Path $vanillaLegacy 'acr\Content\Data\Database\Main'))) { throw "no vanilla tables in $vanillaLegacy - run mods\additive\build.ps1 first" }
 $base = Join-Path $installDir 'base'
 Remove-Item -Recurse -Force $base -ErrorAction SilentlyContinue
-& robocopy (Join-Path $vanillaLegacy 'acr\Content\Data\Database\Main') (Join-Path $base 'acr\Content\Data\Database\Main') /E /NFL /NDL /NJH /NJS /nc /ns /np | Out-Null
-if ($LASTEXITCODE -ge 8) { throw 'copying the vanilla tables failed' }
+if ($IsWindows) {
+    & robocopy (Join-Path $vanillaLegacy 'acr\Content\Data\Database\Main') (Join-Path $base 'acr\Content\Data\Database\Main') /E /NFL /NDL /NJH /NJS /nc /ns /np | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw 'copying the vanilla tables failed' }
+} else {
+    New-Item -ItemType Directory -Force (Join-Path $base 'acr/Content/Data/Database/Main') | Out-Null
+    & cp -a -- (Join-Path $vanillaLegacy 'acr/Content/Data/Database/Main')/. (Join-Path $base 'acr/Content/Data/Database/Main')/
+    if ($LASTEXITCODE -ne 0) { throw 'copying the vanilla tables failed' }
+}
 foreach ($g in @($Tables | ? { $winners[$_] } | Group-Object { $winners[$_].Name })) {
     $r = $winners[$g.Group[0]]
     $tmp = Join-Path $installDir "extract\$($r.Name)"

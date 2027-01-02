@@ -127,7 +127,7 @@ internal static class Program
 
     internal static DefaultFileProvider Open(Options o)
     {
-        var oodle = Path.Combine(AppContext.BaseDirectory, OodleHelper.OODLE_NAME_CURRENT);
+        var oodle = Path.Combine(AppContext.BaseDirectory, OodleFile.LibraryName);
         OodleHelper.Initialize(OodleFile.Ready(oodle, p => OodleHelper.DownloadOodleDll(ref p!), Console.Error.WriteLine)); // fork extension
 
         var paks = Path.Combine(o.Game, "acr", "Content", "Paks");

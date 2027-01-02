@@ -9,7 +9,8 @@
     <RollForward>Major</RollForward>
     <!-- fork extension: one .exe with its DLLs inside (dotnet publish), as Windows checks each DLL file by itself: Smart
          App Control stopped acr-additive.dll, built on the user's PC (#573). The user's .NET runs it, as before. -->
-    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(OS)' == 'Windows_NT'">win-x64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(OS)' != 'Windows_NT'">linux-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>   <!-- it would download .NET packs the build does not need -->

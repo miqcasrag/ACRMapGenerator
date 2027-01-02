@@ -95,10 +95,12 @@ param(
     [switch]$Verify
 )
 $ErrorActionPreference = 'Stop'
+# the tools' ending: the Windows package's and dotnet publish's on Windows are .exe files; on Linux there is none
+$Exe = if ($IsWindows) { '.exe' } else { '' }
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
 $workRoot = if ($env:ACRXS_WORK) { $env:ACRXS_WORK } else { Join-Path $root 'work' }   # ACRXS_WORK: work folder elsewhere (on the game's drive)
 $work = Join-Path $workRoot 'acr'
-if (-not $Retoc) { $Retoc = Join-Path $workRoot 'bin\bin\retoc.exe' }
+if (-not $Retoc) { $Retoc = Join-Path $workRoot "bin/bin/retoc$Exe" }
 if (-not (Test-Path $Retoc)) { throw "retoc not found at $Retoc" }
 . (Join-Path $root 'mods\common\vanilla.ps1')
 . (Join-Path $root 'mods\common\exit-hint.ps1')   # fork extension
@@ -136,7 +138,7 @@ foreach ($k in $host_.Keys) {
 }
 Write-VanillaStamp $legacy $paks
 
-$acrRef = Join-Path $workRoot 'bin\acr-ref\acr-ref.exe'
+$acrRef = Join-Path $workRoot "bin/acr-ref/acr-ref$Exe"
 if (-not $env:ACRXS_TOOLS_READY) {   # fork extension: set by an app that comes with the tools
     Run dotnet publish (Join-Path $root 'tools\acr-ref\AcrRef.csproj') -c Release -o (Split-Path $acrRef) --nologo -v q
 }

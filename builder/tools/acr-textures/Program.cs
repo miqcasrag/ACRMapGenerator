@@ -56,7 +56,7 @@ internal static class Program
     static DefaultFileProvider Open(string game, string usmap, string oodleDir)
     {
         Directory.CreateDirectory(oodleDir);
-        var oodle = Path.Combine(oodleDir, OodleHelper.OODLE_NAME_CURRENT);
+        var oodle = Path.Combine(oodleDir, OodleFile.LibraryName);
         OodleHelper.Initialize(OodleFile.Ready(oodle, p => OodleHelper.DownloadOodleDll(ref p!), Console.Error.WriteLine));
         var provider = new DefaultFileProvider(Path.Combine(game, "acr", "Content", "Paks"), SearchOption.TopDirectoryOnly,
             new VersionContainer(EGame.GAME_UE5_6), StringComparer.OrdinalIgnoreCase);

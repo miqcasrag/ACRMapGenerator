@@ -14,7 +14,7 @@ internal static class Game
 {
     public static DefaultFileProvider Open(Opts o)
     {
-        var oodle = Path.Combine(AppContext.BaseDirectory, OodleHelper.OODLE_NAME_CURRENT);
+        var oodle = Path.Combine(AppContext.BaseDirectory, OodleFile.LibraryName);
         OodleHelper.Initialize(AcrRef.OodleFile.Ready(oodle, p => OodleHelper.DownloadOodleDll(ref p!), Console.Error.WriteLine)); // fork extension
         var paks = Path.Combine(o.Game, "acr", "Content", "Paks");
         var provider = new DefaultFileProvider(paks, SearchOption.TopDirectoryOnly,

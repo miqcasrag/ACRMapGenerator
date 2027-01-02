@@ -20,7 +20,11 @@ internal static class OodleFile
     public const string Sha256 = "cba19529d0a3b5ec9c630e95652af01e123ae29a34a8a5f7507f5bcf23d9e82b";
 
     /// retoc's Oodle library, which it downloads beside itself: work\bin\bin, next to work\bin\acr-ref and acr-additive.
-    const string RetocName = "oo2core_9_win64.dll";
+    /// On Linux retoc downloads the .so there instead; the tools use that one, nothing is downloaded here.
+    static readonly string RetocName = OperatingSystem.IsWindows() ? "oo2core_9_win64.dll" : "liboo2core_9_lin64.so";
+
+    /// The library's name beside a tool here: the one CUE4Parse names on Windows, retoc's Linux one elsewhere.
+    public static string LibraryName => OperatingSystem.IsWindows() ? OodleHelper.OODLE_NAME_CURRENT : RetocName;
 
     static readonly TimeSpan AskAgain = TimeSpan.FromDays(1);
 
@@ -28,6 +32,12 @@ internal static class OodleFile
     /// writes the library to the path given, true when it did.
     public static string Ready(string path, Func<string, bool> download, Action<string> say, string expected = Sha256, bool? oldCpu = null)
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            // Linux: the .so is not downloaded here (the Windows one would not load, and its hash is not this one).
+            // retoc's own is used, as on an old CPU: found beside retoc or the tools, nothing moved or replaced.
+            return ForOldCpu(path, say, expected);
+        }
         if (oldCpu ?? !(Avx2.IsSupported && Bmi2.IsSupported)) return ForOldCpu(path, say, expected);
         Expected(path, download, say, expected);
         return path;
@@ -61,7 +71,12 @@ internal static class OodleFile
             return pe.PEHeaders.CoffHeader.Machine == Machine.Amd64
                 && pe.PEHeaders.SectionHeaders.All(s => (long)s.PointerToRawData + s.SizeOfRawData <= f.Length);
         }
-        catch (Exception e) when (e is BadImageFormatException or IOException or UnauthorizedAccessException) { return false; }
+        catch (BadImageFormatException)
+        {
+            // an ELF (Linux): the reader is for PE. Whole when it has a size: a cut short download has none to speak of.
+            try { return new FileInfo(path).Length >= (1 << 20); } catch (IOException) { return false; }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
     }
 
     static void Expected(string path, Func<string, bool> download, Action<string> say, string expected)

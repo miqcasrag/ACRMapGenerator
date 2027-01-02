@@ -38,13 +38,15 @@ param(
 )
 if ($Prefix -notmatch '^[a-z][a-z0-9_]*$') { throw "-Prefix must be lowercase letters, digits and _: $Prefix" }
 $ErrorActionPreference = 'Stop'
+# the tools' ending: the Windows package's and dotnet publish's on Windows are .exe files; on Linux there is none
+$Exe = if ($IsWindows) { '.exe' } else { '' }
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
 $workRoot = if ($env:ACRXS_WORK) { $env:ACRXS_WORK } else { Join-Path $root 'work' }   # ACRXS_WORK: work folder elsewhere (on the game's drive)
 $work = Join-Path $workRoot 'acr\additive'
 if ($Stages) { $Stages = @($Stages | % { $_ -split ',' } | ? { $_ }) }   # `pwsh -File build.ps1 -Stages a,b` arrives as one string
 if ($Only) { $Only = @($Only | % { $_ -split ',' } | ? { $_ }) }
 if (-not $Stages) { $Stages = @(Join-Path $workRoot 'acr\specs') }
-if (-not $Retoc) { $Retoc = Join-Path $workRoot 'bin\bin\retoc.exe' }
+if (-not $Retoc) { $Retoc = Join-Path $workRoot "bin/bin/retoc$Exe" }
 if (-not (Test-Path $Retoc)) { throw "retoc not found at $Retoc" }
 . (Join-Path $root 'mods\common\vanilla.ps1')
 . (Join-Path $root 'mods\common\exit-hint.ps1')   # fork extension
@@ -59,9 +61,14 @@ function Run([string]$exe) {
 function Copy-Tree([string]$src, [string]$dst) {
     if (-not (Test-Path $src)) { throw "missing $src" }
     New-Item -ItemType Directory -Force $dst | Out-Null
-    # /E copies subdirs including empty; /XO not needed — we want overlay to win when called second
-    & robocopy $src $dst /E /NFL /NDL /NJH /NJS /nc /ns /np | Out-Null
-    if ($LASTEXITCODE -ge 8) { throw "robocopy $src -> $dst failed ($LASTEXITCODE)" }
+    if ($IsWindows) {
+        # /E copies subdirs including empty; /XO not needed — we want overlay to win when called second
+        & robocopy $src $dst /E /NFL /NDL /NJH /NJS /nc /ns /np | Out-Null
+        if ($LASTEXITCODE -ge 8) { throw "robocopy $src -> $dst failed ($LASTEXITCODE)" }
+    } else {
+        & cp -a -- $src/. $dst/
+        if ($LASTEXITCODE -ne 0) { throw "cp -a $src -> $dst failed ($LASTEXITCODE)" }
+    }
 }
 
 function New-StageOverlay([string]$VanillaLegacy, [string]$StageMod, [string]$Out) {
@@ -307,8 +314,8 @@ if ($need) {
 }
 Write-VanillaStamp $legacy $paks
 
-$tool = Join-Path $workRoot 'bin\acr-additive\acr-additive.exe'
-$acrRef = Join-Path $workRoot 'bin\acr-ref\acr-ref.exe'
+$tool = Join-Path $workRoot "bin/acr-additive/acr-additive$Exe"
+$acrRef = Join-Path $workRoot "bin/acr-ref/acr-ref$Exe"
 if (-not $SkipToolBuild -and -not $env:ACRXS_TOOLS_READY) {   # fork extension: set by an app that comes with the tools
     Run dotnet publish (Join-Path $root 'tools\acr-additive\AcrAdditive.csproj') -c Release -o (Split-Path $tool) --nologo -v q
     Run dotnet publish (Join-Path $root 'tools\acr-ref\AcrRef.csproj') -c Release -o (Split-Path $acrRef) --nologo -v q

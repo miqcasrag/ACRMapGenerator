@@ -39,10 +39,12 @@ param(
     [string]$Retoc
 )
 $ErrorActionPreference = 'Stop'
+# the tools' ending: the Windows package's and dotnet publish's on Windows are .exe files; on Linux there is none
+$Exe = if ($IsWindows) { '.exe' } else { '' }
 $root = Split-Path $PSScriptRoot
 $workRoot = if ($env:ACRXS_WORK) { $env:ACRXS_WORK } else { Join-Path $root 'work' }
 . (Join-Path $root 'mods\common\vanilla.ps1')
-if (-not $Retoc) { $Retoc = Join-Path $workRoot 'bin\bin\retoc.exe' }
+if (-not $Retoc) { $Retoc = Join-Path $workRoot "bin/bin/retoc$Exe" }
 if (-not (Test-Path $Retoc)) { throw "retoc not found at $Retoc" }
 $paks = Join-Path $Game 'acr\Content\Paks'
 if (-not (Test-Path (Join-Path $paks 'global.utoc'))) { throw "no ACR install at $Game (set -Game or ACR_GAME_DIR)" }
@@ -58,7 +60,7 @@ function Run([string]$exe) {
 $project = Join-Path $root 'tools\acr-play'
 $sources = @(Get-ChildItem $project -File | ? { $_.Extension -in '.cs', '.csproj' }) + @(Get-ChildItem (Join-Path $root 'tools\acr-ref') -File -Filter 'LegacyPackage*.cs')
 $now = ($sources | Sort-Object Name | % { "$($_.Name) $((Get-FileHash $_.FullName).Hash)" }) -join "`n"
-$tool = Join-Path $workRoot 'bin\acr-play\acr-play.exe'
+$tool = Join-Path $workRoot "bin/acr-play/acr-play$Exe"
 $built = Join-Path (Split-Path $tool) 'sources.txt'
 if (-not $env:ACRXS_TOOLS_READY -and (-not (Test-Path $tool) -or -not (Test-Path $built) -or (Get-Content $built -Raw) -ne $now)) {
     Write-Host 'building acr-play'

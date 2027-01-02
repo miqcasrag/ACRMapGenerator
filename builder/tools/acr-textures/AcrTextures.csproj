@@ -10,7 +10,8 @@
     <RootNamespace>AcrTextures</RootNamespace>
     <RollForward>Major</RollForward>
     <!-- one .exe with its DLLs inside, as acr-ref's: Smart App Control checks each DLL file by itself (#573) -->
-    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(OS)' == 'Windows_NT'">win-x64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(OS)' != 'Windows_NT'">linux-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>   <!-- it would download .NET packs the build does not need -->
