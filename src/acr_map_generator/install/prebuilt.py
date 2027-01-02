@@ -10,12 +10,14 @@ from __future__ import annotations
 import filecmp
 import os
 import shutil
+import sys
 from collections.abc import Callable
 from pathlib import Path
 
 from ..core import paths
 
 DIR = paths.INSTALL_DIR / "prebuilt"
+EXE = ".exe" if sys.platform == "win32" else ""
 READY = "ACRXS_TOOLS_READY"  # the builder's scripts leave the tools alone when it is set
 TOOLS = (
     "acr-ref",
@@ -30,12 +32,12 @@ OLD = 946684800  # 2000-01-01
 
 
 def there() -> bool:
-    return (DIR / "acr-ref" / "acr-ref.exe").is_file()
+    return (DIR / "acr-ref" / f"acr-ref{EXE}").is_file()
 
 
 def mappings_tool(work: Path) -> Path:
     """acr-mappings.exe: the package's own, else the one built into the work folder."""
-    return (DIR if there() else work / "bin") / "bin" / "acr-mappings.exe"
+    return (DIR if there() else work / "bin") / "bin" / f"acr-mappings{EXE}"
 
 
 def _same(src: Path, dst: Path) -> bool:

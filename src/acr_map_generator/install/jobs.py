@@ -20,6 +20,8 @@ from ..core.files import console_text
 from ..job import Cancelled, Job
 from . import folders, kept, lock, needs, prebuilt, stage_spec, status
 
+EXE = needs.EXE
+
 # a job's steps: (stage or None for them all, the step's name, what it does: InstallJob)
 Steps = Sequence[tuple[str | None, str, "list[str] | Callable"]]
 ANSI = re.compile(chr(27) + r"\[[0-9;?]*[A-Za-z]")  # PowerShell's colours in its output (ESC [ ... m)
@@ -195,8 +197,10 @@ class InstallJob(Job):
         with self._lock:
             proc, step = self._proc, self.step
         if proc and proc.poll() is None and step != "install":  # pwsh, and the dotnet / retoc it started
-            if needs._run(["taskkill", "/T", "/F", "/PID", str(proc.pid)]) is None:  # no taskkill (CI on Linux)
-                proc.kill()
+            if os.name == "nt" and needs._run(["taskkill", "/T", "/F", "/PID", str(proc.pid)]) is not None:
+                pass  # the whole tree: pwsh, and the dotnet / retoc it started
+            else:
+                proc.kill()  # Linux: the process itself (the tree, when taskkill is not there)
 
     def _more(self) -> dict:
         return {
@@ -595,7 +599,7 @@ def fix_job(what: str, log: Callable[[str], None]) -> InstallJob:
             # any game build: the one acr-mappings was verified on is older than the game soon after each update, and
             # validate tells whether the mappings are good. --force: those that failed it are not taken from the cache.
             (None, "mappings", [str(tool), "dump", *where, "--allow-build-mismatch", "--force"]),
-            (None, "validate", [str(tool), "validate", *where, "--tool", str(additive / "acr-additive.exe")]),
+            (None, "validate", [str(tool), "validate", *where, "--tool", str(additive / f"acr-additive{EXE}")]),
         ]
     elif what == "extract":
         steps = [(None, "extract", pwsh("mods/stage/build.ps1", "-ExtractOnly"))]

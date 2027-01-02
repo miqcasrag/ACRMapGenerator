@@ -1,5 +1,5 @@
 """The game as Windows sees it: whether it runs, and whether it holds a file open. Nothing here reads or changes the
-game's memory. Away from Windows: never running."""
+game's memory. On Linux (the game through Proton): the same by /proc, without reading the game."""
 
 from __future__ import annotations
 
@@ -38,10 +38,42 @@ if os.name == "nt":
     _nt.NtQueryInformationFile.argtypes = [w.HANDLE, w.LPVOID, w.LPVOID, w.ULONG, ctypes.c_int]
 
 
+def _linux_pids() -> list[int]:
+    """The game's processes on Linux, by their command line: the game run by Proton has its Windows path there."""
+    found = []
+    for d in Path("/proc").iterdir():
+        if not d.name.isdigit():
+            continue
+        try:
+            cmd = (d / "cmdline").read_bytes().replace(b"\x00", b" ").decode("utf-8", "replace").lower()
+        except OSError:
+            continue
+        if "assetto corsa rally" in cmd or any(x in cmd for x in GAME_EXES):
+            found.append(int(d.name))
+    return found
+
+
+def _linux_held(path: Path, mine: list[int]) -> bool:
+    """Whether one of the game's processes has the file open: its entry among the file descriptors /proc has."""
+    want = os.path.realpath(path)
+    for pid in mine:
+        try:
+            fds = os.listdir(f"/proc/{pid}/fd")
+        except OSError:
+            continue
+        for fd in fds:
+            try:
+                if os.path.realpath(f"/proc/{pid}/fd/{fd}") == want:
+                    return True
+            except OSError:
+                continue
+    return False
+
+
 def pids() -> list[int]:
     """The game's processes."""
     if os.name != "nt":
-        return []
+        return _linux_pids()
     snap = _k32.CreateToolhelp32Snapshot(0x2, 0)  # TH32CS_SNAPPROCESS
     if snap == _INVALID:
         return []
@@ -61,7 +93,7 @@ def held_by_game(path: Path) -> bool:
     """Whether the game has this file open. Only the file's attributes are asked for, shared with everyone, so it never
     gets in the way of the game opening it."""
     if os.name != "nt":
-        return False
+        return _linux_held(path, pids())
     h = _k32.CreateFileW(str(path), 0x80, 0x7, None, 3, 0, None)  # FILE_READ_ATTRIBUTES, share all, OPEN_EXISTING
     if h == _INVALID or h is None:
         return False

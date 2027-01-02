@@ -10,6 +10,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from collections.abc import Callable
 from pathlib import Path
 
@@ -20,6 +21,12 @@ LEGACY_MARK = Path(
     "acr/legacy-vanilla/acr/Content/Environments/WalesS4HafrenSouth/DataAssets/DA_WalesS4HafrenSouthBakedData.uasset"
 )
 VSWHERE = ("Microsoft Visual Studio", "Installer", "vswhere.exe")
+# the tools' ending: the Windows package's are .exe files; on Linux, cargo installs them without one
+EXE = ".exe" if sys.platform == "win32" else ""
+RUSTUP_LINUX = "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y"
+CPP_LINUX = "sudo apt install build-essential   # Debian, Ubuntu, Mint; Fedora: sudo dnf install gcc gcc-c++"
+PWSH_LINUX = "https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-linux"
+DOTNET_LINUX = "https://dotnet.microsoft.com/download/dotnet/10.0   # or the SDK of your distribution"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
@@ -93,7 +100,18 @@ def cargo() -> tuple[Path, str | None, str] | None:
 
 
 def cpp_tools() -> str | None:
-    """The version of the Visual Studio, or of its Build Tools, that has the C++ tools; None without one."""
+    """The version of the Visual Studio, or of its Build Tools, that has the C++ tools; on Linux, of the C compiler
+    Rust links with (gcc or clang, a cc); None without one."""
+    if sys.platform != "win32":
+        for cc in ("cc", "gcc", "clang"):
+            exe = shutil.which(cc)
+            if exe is None:
+                continue
+            r = _run([exe, "--version"])
+            if r is not None and r.returncode == 0:
+                m = re.search(r"\d+\.\d+(\.\d+)?", r.stdout)
+                return m.group() if m else ""
+        return None
     vswhere = Path(os.environ.get("ProgramFiles(x86)", "C:/Program Files (x86)"), *VSWHERE)
     part = "Microsoft.VisualStudio.Component.VC.Tools.x86.x64"
     r = _run([str(vswhere), "-latest", "-products", "*", "-requires", part, "-property", "installationVersion"])
@@ -150,25 +168,32 @@ def _add_rust(add: Callable[..., None]) -> None:
     exe, version, host = cargo() or (None, None, "")
     # rustup's cargo without a toolchain: installing rustup again would not give it one
     no_toolchain = exe is not None and version is None and shutil.which("rustup", path=str(exe.parent)) is not None
+    rustup = "rustup default stable" if no_toolchain else (
+        "winget install --id Rustlang.Rustup --source winget" if sys.platform == "win32" else RUSTUP_LINUX
+    )
     add(
         "cargo",
         version is not None,
         "Rust (cargo)",
         "not found" if exe is None else f"{exe} does not run" if version is None else version or str(exe),
-        command="rustup default stable" if no_toolchain else "winget install --id Rustlang.Rustup --source winget",
+        command=rustup,
     )
-    if host and not host.endswith("-msvc"):
-        return
-    cpp = cpp_tools()
-    add(
-        "cpp",
-        cpp is not None,
-        "Visual Studio C++ Build Tools",
-        cpp or "not found",
-        # --force: with the Build Tools there and not their C++ part, winget would only look for an update
-        command="winget install --id Microsoft.VisualStudio.2022.BuildTools --source winget --force --override "
-        '"--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"',
-    )
+    if sys.platform == "win32":
+        if host and not host.endswith("-msvc"):
+            return
+        cpp = cpp_tools()
+        add(
+            "cpp",
+            cpp is not None,
+            "Visual Studio C++ Build Tools",
+            cpp or "not found",
+            # --force: with the Build Tools there and not their C++ part, winget would only look for an update
+            command="winget install --id Microsoft.VisualStudio.2022.BuildTools --source winget --force --override "
+            '"--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"',
+        )
+    else:
+        cpp = cpp_tools()
+        add("cpp", cpp is not None, "C compiler (gcc or clang)", cpp or "not found", command=CPP_LINUX)
 
 
 def requirements() -> list[dict]:
@@ -199,7 +224,7 @@ def requirements() -> list[dict]:
         runs and int((tool_version(pwsh) or "7").split(".")[0]) >= 7,
         "PowerShell 7",
         detail,
-        command="winget install --id Microsoft.PowerShell --source winget",
+        command="winget install --id Microsoft.PowerShell --source winget" if sys.platform == "win32" else PWSH_LINUX,
     )
     finished = prebuilt.there()
     if not finished:
@@ -209,7 +234,7 @@ def requirements() -> list[dict]:
             sdk is not None,
             ".NET SDK 10",
             sdk or "not found",
-            command="winget install --id Microsoft.DotNet.SDK.10 --source winget",
+            command="winget install --id Microsoft.DotNet.SDK.10 --source winget" if sys.platform == "win32" else DOTNET_LINUX,
         )
     problem = folders.work_problem(work, game)
     add(
@@ -224,7 +249,7 @@ def requirements() -> list[dict]:
         return out
     bin_dir = work / "bin"
     if not finished:
-        retoc, mappings = bin_dir / "bin" / "retoc.exe", bin_dir / "bin" / "acr-mappings.exe"
+        retoc, mappings = bin_dir / "bin" / f"retoc{EXE}", bin_dir / "bin" / f"acr-mappings{EXE}"
         retoc_runs, retoc_detail = _tool(retoc)
         mappings_runs, mappings_detail = _tool(mappings)
         if not (retoc_runs and mappings_runs):  # only to build them

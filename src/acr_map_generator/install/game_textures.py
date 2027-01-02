@@ -17,6 +17,7 @@ import re
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 import threading
 from collections.abc import Callable, Iterable
@@ -65,7 +66,7 @@ reading = threading.Lock()  # one reading at a time in this app
 READ_S = 240  # for a BATCH of files
 BATCH = 50
 TOOL = "acr-textures"
-OODLE = "oodle-data-shared.dll"
+OODLE = "oodle-data-shared.dll" if sys.platform == "win32" else "liboodle-data-shared.so"
 BUILD_S = (
     240  # the tool's build from the source tree: its NuGet packages are there already, as an install needs the same
 )
@@ -294,9 +295,9 @@ def _tool(work: Path, log: Callable[[str], None]) -> Path | None:
     """acr-textures.exe: the package's own, else the one built into the work folder, built again when its sources changed;
     None without the .NET SDK to build it."""
     if prebuilt.there():
-        return prebuilt.DIR / TOOL / f"{TOOL}.exe"
+        return prebuilt.DIR / TOOL / f"{TOOL}{EXE}"
     tools, to = folders.BUILDER / "tools", work / "bin" / TOOL
-    exe, built = to / f"{TOOL}.exe", to / "sources.txt"
+    exe, built = to / f"{TOOL}{EXE}", to / "sources.txt"
     sources = [
         *sorted((tools / TOOL).glob("*.cs*")),
         tools / "acr-ref" / "OodleFile.cs",

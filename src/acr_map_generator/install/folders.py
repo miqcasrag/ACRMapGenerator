@@ -59,7 +59,12 @@ def require_work() -> Path:
 
 
 def same_drive(a: Path, b: Path) -> bool:
-    return Path(a).resolve().drive.lower() == Path(b).resolve().drive.lower()
+    if os.name == "nt":
+        return Path(a).resolve().drive.lower() == Path(b).resolve().drive.lower()
+    try:  # Linux: hard links only within one filesystem, which /proc/mounts may split in many
+        return os.stat(a).st_dev == os.stat(b).st_dev
+    except OSError:
+        return False
 
 
 def specs_dir(work: Path | None = None) -> Path:

@@ -16,6 +16,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import unicodedata
@@ -328,16 +329,30 @@ def _drop_old(folder: Path) -> None:
         shutil.rmtree(old, ignore_errors=True)
 
 
-def steam_exe() -> Path | None:
-    """Steam's own program, as it says in the registry."""
-    try:
-        import winreg
+LINUX_STEAM = (
+    Path.home() / ".steam" / "steam" / "ubuntu12_32" / "steam",
+    Path.home() / ".local" / "share" / "Steam" / "ubuntu12_32" / "steam",
+    Path.home() / ".var" / "app" / "com.valvesoftware.Steam" / ".local" / "share" / "Steam" / "ubuntu12_32" / "steam",
+    Path.home() / ".local" / "flatpak" / "exports" / "bin" / "com.valvesoftware.Steam",
+    Path("/var/lib/flatpak/exports/bin/com.valvesoftware.Steam"),
+)
 
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam") as k:
-            exe = Path(winreg.QueryValueEx(k, "SteamExe")[0])
-    except (ImportError, OSError):
-        return None
-    return exe if exe.is_file() else None
+
+def steam_exe() -> Path | None:
+    """Steam's own program: as it says in the registry (Windows), or the installed client (Linux, Flatpak included)."""
+    if sys.platform == "win32":
+        try:
+            import winreg
+
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam") as k:
+                exe = Path(winreg.QueryValueEx(k, "SteamExe")[0])
+        except (ImportError, OSError):
+            return None
+        return exe if exe.is_file() else None
+    for cand in [shutil.which("steam"), *(str(p) for p in LINUX_STEAM)]:
+        if cand and Path(cand).is_file():
+            return Path(cand)
+    return None
 
 
 def launch() -> None:
@@ -366,11 +381,16 @@ def open_game(game: Path, pak: Path | None, log: Callable[[str], None]) -> None:
         launch()
         _wait(lambda: gamewatch.pids() != [], "the game did not open")
         return
-    import _winapi
-
     link = folders.mods_dir(game) / LINK
     held = [pak / f"{PAK}.pak", pak / f"{PAK}.ucas"]  # what the game keeps open; the .utoc is read and closed
-    _winapi.CreateJunction(str(pak), str(link))
+    if os.name == "nt":
+        import _winapi
+
+        _winapi.CreateJunction(str(pak), str(link))
+    else:
+        if os.path.lexists(link):  # one left behind by an app that ended too soon
+            os.rmdir(link)
+        os.symlink(pak, link)
     try:
         launch()
         took = _wait(lambda: all(gamewatch.held_by_game(f) for f in held), "the game did not open")
@@ -385,8 +405,6 @@ def _refuse_open() -> None:
 
 
 def _ready() -> Path:
-    if os.name != "nt":
-        raise RuntimeError("the game is played on Windows only")
     game = folders.game_dir()
     if game is None:
         raise RuntimeError("Assetto Corsa Rally not found: choose its folder in Settings")

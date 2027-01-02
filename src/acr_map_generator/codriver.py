@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 from pathlib import Path
 
 from .core.paths import INSTALL_DIR, app_data_dir
@@ -17,7 +18,8 @@ from .core.paths import INSTALL_DIR, app_data_dir
 CODRIVER_DIR = app_data_dir() / "codriver"
 BANK = Path("acr/Content/FMod/Desktop/Dialogue/General/FMB_Pacenotes.assets.bank")
 TOOL = INSTALL_DIR / "tools" / "codriver-voice"
-FINISHED = INSTALL_DIR / "prebuilt" / "codriver-voice" / "codriver-voice.exe"  # in the Windows package
+EXE = ".exe" if sys.platform == "win32" else ""
+FINISHED = INSTALL_DIR / "prebuilt" / "codriver-voice" / f"codriver-voice{EXE}"  # in the Windows package
 ENGLISH = (3, 4, 5)
 CLIP = re.compile(r"^PN_(.+)_Any_(Any|Start|Mid|End)_(\d+)\.ogg$")
 
@@ -31,7 +33,18 @@ def find_game(given: str | Path | None = None) -> Path | None:
         if c and (Path(c) / BANK).exists():
             return Path(c)
     libs: list[Path] = []
-    for steam in (Path("C:/Program Files (x86)/Steam"), Path("C:/Program Files/Steam")):
+    if os.name != "nt":
+        home = Path.home()
+        # the Steam clients of Linux: the own one, and Flatpak's, each with its libraries listed
+        steam_roots = (
+            home / ".steam" / "steam",
+            home / ".local" / "share" / "Steam",
+            home / ".var" / "app" / "com.valvesoftware.Steam" / ".steam" / "steam",
+            home / ".var" / "app" / "com.valvesoftware.Steam" / ".local" / "share" / "Steam",
+        )
+    else:
+        steam_roots = (Path("C:/Program Files (x86)/Steam"), Path("C:/Program Files/Steam"))
+    for steam in steam_roots:
         vdf = steam / "steamapps" / "libraryfolders.vdf"
         if vdf.exists():
             libs += [
