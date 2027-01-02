@@ -1,5 +1,7 @@
 //! The game process, opened with `PROCESS_VM_READ | PROCESS_QUERY_INFORMATION` only (the same
 //! access as acr-rewind's `acr_probe`). There is no write, allocate, thread or inject capability.
+//! On Linux (the game through Proton) the same reads by /proc: its memory read-only, its modules
+//! from maps; the process list from the command lines.
 
 use acr_ue::mem::Memory;
 use anyhow::{bail, Result};
@@ -167,27 +169,103 @@ mod imp {
 
 #[cfg(not(windows))]
 mod imp {
+    //! Linux (the game through Proton): the same reads by /proc, without a debugger attached. Only
+    //! read access, like the Windows side: /proc/<pid>/mem opened for reading, the modules from
+    //! /proc/<pid>/maps. Reading another process's memory takes permission: on most distributions
+    //! `sudo sysctl kernel.yama.ptrace_scope=0` before the mappings are read.
     use super::*;
+    use std::fs::File;
+    use std::io::{ErrorKind, Read as _};
+    use std::os::unix::fs::FileExt;
+    use std::path::Path;
+
     pub struct RemoteProcess {
+        mem: File,
         pub pid: u32,
     }
+
     impl RemoteProcess {
-        pub fn open(_pid: u32) -> Result<Self> {
-            bail!("acr-mappings only supports Windows")
+        pub fn open(pid: u32) -> Result<Self> {
+            let mem = File::open(format!("/proc/{pid}/mem")).map_err(|e| {
+                if e.kind() == ErrorKind::PermissionDenied {
+                    anyhow::anyhow!(
+                        "reading /proc/{pid}/mem was refused: run `sudo sysctl kernel.yama.ptrace_scope=0` first (the game's memory is read through /proc)"
+                    )
+                } else {
+                    anyhow::anyhow!("opening /proc/{pid}/mem: {e}")
+                }
+            })?;
+            Ok(Self { mem, pid })
         }
+
         pub fn is_alive(&self) -> bool {
-            false
+            Path::new(&format!("/proc/{}", self.pid)).exists()
         }
+
         pub fn modules(&self) -> Result<Vec<ModuleEntry>> {
-            bail!("acr-mappings only supports Windows")
+            let text = std::fs::read_to_string(format!("/proc/{}/maps", self.pid))?;
+            let mut lowest: HashMap<String, usize> = HashMap::new();
+            for line in text.lines() {
+                // "7f2c00000000-7f2c00100000 r--p 00000000 08:02 123456   /path/to/module"
+                let mut it = line.split_whitespace();
+                let (Some(range), Some(_perms)) = (it.next(), it.next()) else { continue };
+                let _ = (it.next(), it.next(), it.next()); // offset, device, inode
+                let Some(path) = it.next() else { continue };
+                let Some((start, _)) = range.split_once('-') else { continue };
+                let Ok(base) = usize::from_str_radix(start, 16) else { continue };
+                // a Windows path of Proton's command line would come with \ separators
+                let name = path.rsplit(['/', '\\']).next().unwrap_or(path).to_string();
+                let e = lowest.entry(name).or_insert(base);
+                if base < *e {
+                    *e = base;
+                }
+            }
+            Ok(lowest.into_iter().map(|(name, base)| ModuleEntry { name, base }).collect())
         }
-        pub fn read(&self, _addr: usize, _buf: &mut [u8]) -> bool {
-            false
+
+        pub fn read(&self, addr: usize, buf: &mut [u8]) -> bool {
+            if buf.is_empty() {
+                return true;
+            }
+            if addr.checked_add(buf.len()).is_none() {
+                return false;
+            }
+            let mut done = 0usize;
+            while done < buf.len() {
+                match self.mem.read_at(&mut buf[done..], (addr + done) as u64) {
+                    Ok(0) => return false, // past the end of the address space
+                    Ok(n) => done += n,
+                    Err(e) if e.kind() == ErrorKind::Interrupted => continue,
+                    // a page of the range that is not mapped (EIO): as ReadProcessMemory, not readable
+                    Err(_) => return false,
+                }
+            }
+            true
         }
     }
+
     pub fn list_processes() -> Result<Vec<ProcessEntry>> {
-        bail!("acr-mappings only supports Windows")
+        let mut out = Vec::new();
+        for d in std::fs::read_dir("/proc")? {
+            let d = d?;
+            let name = d.file_name().to_string_lossy().into_owned();
+            let Ok(pid) = name.parse::<u32>() else { continue };
+            // the game's own name: Proton's command line has its Windows path ("Z:\...\acr-win64-shipping.exe")
+            let cmd = std::fs::read_to_string(format!("/proc/{pid}/cmdline")).unwrap_or_default();
+            let first = cmd.split('\0').find(|s| !s.is_empty()).unwrap_or("");
+            let base = first.rsplit(['/', '\\']).next().unwrap_or(first);
+            let comm = std::fs::read_to_string(format!("/proc/{pid}/comm")).unwrap_or_default().trim().to_string();
+            let name = if base.is_empty() { comm } else { base.to_string() };
+            if !name.is_empty() {
+                out.push(ProcessEntry { pid, name });
+            }
+        }
+        Ok(out)
     }
+
+    /// `InitializeSRWLock` / `RtlInitializeSRWLock` addresses (the FNamePool "dumper7" scan looks
+    /// for calls to them). Linux: none is resolved here (they are in wine's own modules); the scan
+    /// goes on without that filter.
     pub fn srwlock_fns() -> Vec<usize> {
         Vec::new()
     }
